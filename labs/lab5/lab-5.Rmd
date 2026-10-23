@@ -1,0 +1,901 @@
+---
+title: 'Lab 5: Data Wrangling & Sampling'
+output:
+  html_document:
+    fig_caption: yes
+    theme: cosmo
+    toc: yes
+    toc_depth: 3
+    toc_float: yes
+    df_print: paged
+  word_document:
+    toc: yes
+    toc_depth: '3'
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, rows.print = 5, message = FALSE, warning = FALSE)
+
+# suppress scientific notation
+options(scipen = 999)
+
+# load libraries
+library(tidyverse)
+library(janitor)
+```
+
+You can download an rmarkdown file of today's lab [here](lab-5.Rmd).
+
+# Purpose
+
+Today's lab has two goals that go together:
+
+1. Learn the `tidyverse` as a framework for working with data in R, focusing on **data wrangling** -- extracting the observations and variables you want, creating new variables, and summarizing data.
+2. Use those wrangling skills to understand this week's lecture on **sampling**: the difference between a *population*, a *sample*, and a *sampling distribution*, what happens as sample size grows (the **Central Limit Theorem**), and how all of this lets us **test hypotheses**.
+
+We'll get there with one running example (diamonds) and then you'll repeat the whole workflow yourself in a **mini-project** with a new dataset.
+
+For further resources, check out [*R for Data Science*](https://r4ds.had.co.nz/){target="_blank"} by Hadley Wickham and [this cheatsheet on data wrangling](https://github.com/rstudio/cheatsheets/blob/master/data-transformation.pdf){target="_blank"} from RStudio.
+
+To quickly navigate to the desired section, click one of the following links:
+
+1. [The running example](#example)
+1. [Intro to the tidyverse](#tidy)
+1. [Manipulating observations](#obs)
+1. [Manipulating variables](#vars)
+1. [Summarizing and grouping data](#summarize)
+1. [Population, sample, and sampling distribution](#sampling)
+1. [Monte Carlo simulation](#montecarlo)
+1. [Sample size and the Central Limit Theorem](#clt)
+1. [Hypothesis testing with a sampling distribution](#hypothesis)
+1. [Mini-project](#project)
+
+***
+
+# The running example{#example}
+
+Imagine you're a researcher studying the diamond market. You'd like to know things like *"What's the average price of a diamond?"* or *"Do better-cut diamonds cost more?"* In real research you can almost never measure everyone (or everything) you care about -- you can only afford to measure a **sample** and then make an educated guess about the **population**.
+
+In this lab we're going to cheat. The `diamonds` dataset (built into `ggplot2`, which loads with the `tidyverse`) contains about 54,000 diamonds. **We'll pretend this is the entire population** of diamonds. Because we know the whole population, we can do something we can never do in real research: draw samples from it and check how well those samples do at recovering the truth.
+
+```{r}
+diamonds
+```
+
+Here is what the variables refer to:
+
+variable | meaning
+---------|--------
+`price` | price in US dollars
+`carat` | weight of the diamond
+`cut` | quality of the cut (Fair, Good, Very Good, Premium, Ideal)
+`color` | diamond colour, from D (best) to J (worst)
+`clarity` | a measurement of how clear the diamond is (I1 (worst), SI2, SI1, VS2, VS1, VVS2, VVS1, IF (best))
+`x` | length in mm
+`y` | width in mm
+`z` | depth in mm
+`depth` | total depth percentage
+`table` | width of top of diamond relative to widest point
+
+Before we can sample anything, though, we need tools to work with data frames. That's where the `tidyverse` comes in.
+
+***
+
+# Intro to the tidyverse{#tidy}
+
+* The `tidyverse`, according to its creators, is ["an opinionated collection of R packages designed for data science."](https://www.tidyverse.org/){target="_blank"} It's a suite of packages designed with a consistent philosophy and aesthetic. This is nice because all of the packages are designed to work well together, providing a consistent framework to do many of the most common tasks in R, including, but not limited to...
+
+  + data manipulation (`dplyr`) **= our focus today**
+  + reshaping data (`tidyr`)
+  + data visualization (`ggplot2`) **= next week's focus** (we'll preview it today)
+  + working with strings (`stringr`)
+  + working with factors (`forcats`)
+
+To load all the packages included in the `tidyverse`, use:
+
+```{r eval=FALSE}
+#install.packages("tidyverse")
+library(tidyverse)
+```
+
+* Three qualities of the `tidyverse` are worth mentioning at the outset:
+
+  1. Packages are designed to be like *grammars* for their task, so we'll be using functions that are named as *verbs*. The idea is that you can string these grammatical elements together to form more complex statements, just like with language.
+
+  2. The first argument of (basically) every function we'll review today is `data` (in the form of a data frame). This is very handy, especially when it comes to piping (discussed [below](#pipes)).
+
+  3. Variable names are *usually* not quoted.
+
+## What is data wrangling?
+
+* Data wrangling, broadly speaking, means getting your data into a useful form for visualizing and modelling it. Hadley Wickham, who has developed a lot of the tidyverse, conceptualizes the main steps involved in data wrangling as follows:
+
+  1. Importing your data (we covered this in [Week 1's lab](https://uopsych.github.io/psy611/labs/lab-1.html#Importing_Data_into_R){target="_blank"})
+
+  2. Tidying your data (see brief overview below)
+
+  3. Transforming your data (what we'll cover today)
+
+The figure below highlights the steps in data wrangling in relation to the broader scope of a typical data science workflow:
+
+<center>
+![](resources/lab5/intro/wrangle_overview.png)
+</center>
+
+## What is tidy data?
+
+* Data is considered "tidy" when:
+
+  1. Each variable has its own column
+
+  2. Each observation has its own row
+
+  3. Each value has its own cell
+
+The following figure from *R for Data Science* illustrates this visually.
+
+<center>
+![Illustration of tidy data](resources/lab5/intro/tidy_data.png)
+</center>
+
+* If your data is not already in tidy format when you import it, you can use functions from the `{tidyr}` package, e.g. `pivot_longer()` and `pivot_wider()`, to "reshape" your data. We won't focus on these today because the datasets we're using are already tidy. If you are interested in learning more, check out [this chapter](https://r4ds.had.co.nz/tidy-data.html#introduction-6){target="_blank"} from *R for Data Science*.
+
+## Today's focus: `{dplyr}`
+
+* Most of the functions we'll go over today come from the `{dplyr}` package. You can think of this package as a set of "pliers" that you can use to tweak data frames, hence its name (and hex sticker).
+
+<center>
+![](resources/lab5/intro/dplyr.jpeg)
+</center>
+
+* `{dplyr}` is a "grammar" of data manipulation. As such, its functions are *verbs*:
+
+  + `filter()` picks rows (cases) based on their values.
+
+  + `arrange()` changes the ordering of the rows.
+
+  + `select()` picks columns (variables) based on their names.
+
+  + `mutate()` adds new variables that are functions of existing variables.
+
+  + `summarize()` reduces multiple values down to a single summary.
+
+  + `group_by()` makes the other verbs work separately within each group.
+
+* `{dplyr}` functions always take a data frame as the first argument and return a modified data frame back to you. The fact that you always get a data frame back is useful down the road when you are modelling and visualizing data.
+
+## Pipes{#pipes}
+
+* The pipe comes from the `{magrittr}` package and is available when you load the tidyverse. Pipes are a way to write strings of functions more easily, creating *pipelines*. A pipe looks like this:
+
+<center>
+![](resources/lab5/intro/pipe.png)
+</center>
+
+  + You can enter a pipe with the shortcut `CTRL+Shift+M` for PC or `CMD+Shift+M` for Mac.
+
+```{r eval=FALSE, echo=TRUE}
+#practice entering a pipe with the shortcut here
+```
+
+* A pipe passes an object on the left-hand side as the first argument (or `.` argument) of whatever function is on the right-hand side.
+
+  + `x %>% f(y)` is the same as `f(x, y)`
+
+  + `y %>% f(x, ., z)` is the same as `f(x, y, z)`
+
+Example: I want to calculate the mean price of all diamonds and round the answer to 2 decimal places. I can accomplish this by nesting:
+
+```{r}
+round(mean(diamonds$price, na.rm = TRUE), 2)
+```
+
+Or, we could use pipes. Grammatically, you can think of a pipe as "then." I have a variable, the price of each diamond, THEN I want to take the mean of that variable, and THEN I want to round that answer to two decimal places.
+
+```{r}
+diamonds$price %>% # take the `price` variable from the `diamonds` dataset
+  mean(na.rm = TRUE) %>% # THEN calculate the mean
+  round(2) # THEN round to 2 decimal places
+```
+
+Now, rewrite the following code using pipes.
+
+```{r eval=FALSE, echo=TRUE}
+round(sqrt(sum(diamonds$carat)), 1)
+```
+
+```{r}
+#Your code here
+```
+
+### Why use pipes?
+
+1. **Cleaner code.** Your code is easier for other humans (including your future self) to read, because it reads top-to-bottom in the order things happen.
+2. **Cleaner environment.** You don't need to save objects from every intermediate step, so it's easier to find the objects you actually care about.
+3. **Efficiency.** Naming objects is hard; piping means coming up with fewer names.
+4. **Fewer errors.** Because naming is hard, you might accidentally re-use a name and overwrite something you needed.
+
+***
+
+# Manipulating observations{#obs}
+
+## Extract rows with `filter()`
+
+* The `filter()` function is used to subset observations based on their values. The result is a data frame with the same number of columns as before but fewer rows, as illustrated below...
+
+<center>
+![](resources/lab5/manipulate_obs/filter.png)
+</center>
+
+* The first argument is `data` and subsequent arguments are logical expressions that tell you which observations to keep.
+
+For example, we can keep only the Ideal-cut diamonds.
+
+```{r}
+diamonds %>%
+  filter(cut == "Ideal")
+```
+
+## Logical operators
+
+* The `==` we just used is an example of a comparison operator that tests for equality. The other comparison operators available are:
+
+  + `>` (greater than)
+  + `>=` (greater than or equal to)
+  + `<` (less than)
+  + `<=` (less than or equal to)
+  + `!=` (not equal to)
+  + `%in%` (tests whether the element on the left side of `%in%` is inside a vector on the right side)
+
+* You can combine multiple conditions with Boolean operators (`&` = and, `|` = or, `!` = not). The figure below from [*R for Data Science*](https://r4ds.had.co.nz/transform.html#logical-operators){target="_blank"} shows the complete set.
+
+<center>
+![](resources/lab5/manipulate_obs/logical_operators.png)
+</center>
+
+* For example, let's keep diamonds in the three best color grades (D, E, F).
+
+```{r}
+diamonds %>%
+  filter(color == "D" | color == "E" | color == "F")
+```
+
+* Writing `color` three times is cumbersome. The `%in%` operator is a short-hand: `x %in% y` keeps every row where `x` is one of the values in `y`.
+
+```{r}
+diamonds %>%
+  filter(color %in% c("D", "E", "F"))
+```
+
+* Separating conditions with a comma is the same as using `&` (both must be true). Here are big (2+ carat) diamonds that cost less than $5,000:
+
+```{r}
+diamonds %>%
+  filter(carat >= 2, price < 5000)
+```
+
+### You try
+
+* Filter for diamonds whose `price` is greater than the mean `price`.
+
+```{r}
+# your code here
+```
+
+* Filter for diamonds that are greater than the mean `price` but less than the mean `carat`. What might be special about these diamonds?
+
+```{r}
+# your code here
+```
+
+## Sort rows with `arrange()`
+
+* The `arrange()` function keeps the same number of rows but changes their *order*, as illustrated below...
+
+<center>
+![](resources/lab5/manipulate_obs/arrange.png)
+</center>
+
+* The first argument is `data` and subsequent arguments are name(s) of columns to order the rows by. If you provide more than one column name, each additional column is used to break ties in the preceding columns.
+
+Rows are sorted in ascending order by default; wrap a variable in `desc()` to sort in descending order.
+
+```{r}
+diamonds %>%
+  arrange(price) # cheapest first
+
+diamonds %>%
+  arrange(desc(price)) # most expensive first
+```
+
+***
+
+# Manipulating variables{#vars}
+
+## Extract columns with `select()`
+
+* The `select()` function subsets columns. This is particularly useful when you have a huge number of variables and want to narrow down to the ones relevant for your analysis.
+
+<center>
+![](resources/lab5/manipulate_vars/select.png)
+</center>
+
+* The first argument is `data`, followed by the name(s) of the column(s) you want. Some common uses:
+
+```{r}
+# one variable
+diamonds %>%
+  select(price)
+
+# multiple variables
+diamonds %>%
+  select(carat, cut, price)
+
+# a range of variables
+diamonds %>%
+  select(carat:clarity)
+
+# rearrange: put price first, then everything else
+diamonds %>%
+  select(price, everything())
+
+# de-select variables with a minus sign
+diamonds %>%
+  select(-(x:z))
+```
+
+### Helper functions for `select()` {#helper}
+
+There are "helper" functions you can use inside `select()`:
+
+function | what it does
+---------|-------------
+`starts_with()` | selects columns starting with a string
+`ends_with()` | selects columns that end with a string
+`contains()` | selects columns that contain a string
+`matches()` | selects columns that match a regular expression
+`num_range()` | selects columns that match a numerical range
+`one_of()` | selects columns whose names match entries in a character vector
+`everything()` | selects all columns
+`last_col()` | selects last column; can include an offset.
+
+Quick example:
+
+```{r}
+diamonds %>%
+  select(starts_with("c"))
+```
+
+### You try
+
+* Produce a data frame of the variables `carat`, `cut`, and `price` for diamonds whose `carat` is greater than average.
+
+```{r}
+# your code here
+```
+
+* Produce a data frame of only `Premium` diamonds with color `D`, sorted from most to least expensive, showing only the `price` and `carat` variables (in that order). How many diamonds are you left with?
+
+```{r}
+# your code here
+```
+
+## Make new variables with `mutate()`
+
+* The `mutate()` function adds new columns that are functions of existing columns.
+
+<center>
+![](resources/lab5/manipulate_vars/mutate.png)
+</center>
+
+* `mutate()` takes data as its first argument, followed by expressions defining new columns. New variables are added at the end of the data frame (scroll to the right to see them).
+
+```{r}
+diamonds %>%
+  mutate(price_per_carat = price / carat, # price for each carat of weight
+         big = ifelse(carat >= 1, "1+ carat", "under 1 carat")) # a yes/no-style grouping variable
+```
+
+* You can control where new variables go with `.before = [column name]` or `.after = [column name]`:
+
+```{r}
+diamonds %>%
+  mutate(price_per_carat = price / carat,
+         .after = carat) # put the new variable right after carat
+```
+
+* `mutate()` can also **change existing variables**. Let's save a version of the dataset with `price_per_carat` added, because we'll use it later. Note that I re-save it to a **new** name, `population`, to remind us of the role it plays in this lab.
+
+```{r}
+population <- diamonds %>%
+  mutate(price_per_carat = price / carat)
+```
+
+***
+
+# Summarizing and grouping data{#summarize}
+
+## `summarize()`
+
+* `summarize()` reduces many rows down to one. You give it summary functions -- functions that take a whole column and return a single number:
+
+<center>
+![](resources/lab5/summarize/summary_function.png)
+</center>
+
+* The result keeps **only** the summary variables you create:
+
+<center>
+![](resources/lab5/summarize/summarize.png)
+</center>
+
+Since `population` is (we're pretending) every diamond that exists, these summaries are the **true population values** -- usually written with Greek letters: $\mu$ ("mu") for the population mean and $\sigma$ ("sigma") for the population standard deviation.
+
+```{r}
+population %>%
+  summarize(mu = mean(price),
+            sigma = sd(price),
+            median = median(price),
+            N = n())
+```
+
+Notice the mean is quite a bit bigger than the median. That's a hint that a few very expensive diamonds are pulling the mean up -- the distribution is **lopsided** (statisticians call this *skewed*). Hold on to that thought.
+
+Let's save the population mean and SD as plain numbers. `pull()` takes a single column out of a data frame and turns it into a regular vector.
+
+```{r}
+mu <- population %>% summarize(mu = mean(price)) %>% pull(mu)
+sigma <- population %>% summarize(sigma = sd(price)) %>% pull(sigma)
+
+mu
+sigma
+```
+
+## `group_by()`
+
+* `group_by()` splits the data frame into groups based on one or more variables. On its own it doesn't seem to do much...
+
+<center>
+![](resources/lab5/group_by/group_by.png)
+</center>
+
+```{r}
+population %>%
+  group_by(cut)
+```
+
+...but look at the top of the printed output: it now says `Groups: cut [5]`. Any `summarize()` (or `mutate()`) you do next will happen **separately within each group**.
+
+<center>
+![](resources/lab5/group_by/group_by_summarize.png)
+</center>
+
+```{r}
+population %>%
+  group_by(cut) %>%
+  summarize(mean_price = mean(price),
+            sd_price = sd(price),
+            mean_carat = mean(carat),
+            n = n())
+```
+
+Look closely. Is the best cut (`Ideal`) the most expensive on average? Is the worst cut (`Fair`) the cheapest? Now look at `mean_carat`. What might explain the pattern? (We'll come back to this in Lab 6.)
+
+### You try
+
+* Calculate the mean, SD, and number of diamonds for `price_per_carat` for each `color`. Sort the result from highest to lowest mean.
+
+```{r}
+# your code here
+```
+
+***
+
+# Population, sample, and sampling distribution{#sampling}
+
+This is where wrangling meets this week's lecture. There are **three different distributions** that are easy to mix up. Let's build each one, starting with concrete examples, and then define them.
+
+> **A quick preview of plotting.** We'll use `ggplot()` to make histograms below. Don't worry about the plotting syntax yet -- next week's lab is all about it. For now, read `ggplot(data, aes(x = variable)) + geom_histogram()` as "make a histogram of this variable."
+
+## 1. The population
+
+Here are the prices of all ~54,000 diamonds. The dashed line is the population mean, $\mu$.
+
+```{r}
+ggplot(population, aes(x = price)) +
+  geom_histogram(bins = 50, fill = "grey60", color = "white") +
+  geom_vline(xintercept = mu, linetype = "dashed") +
+  labs(title = "Population: every diamond's price",
+       x = "Price (US $)", y = "Number of diamonds")
+```
+
+Lots of cheap diamonds, a long tail of expensive ones. This is what we'd love to know about, but in real life we never get to see it.
+
+## 2. One sample
+
+Now let's do what a real researcher does: randomly pick some diamonds and measure them. `slice_sample()` (from `dplyr`) randomly picks `n` rows.
+
+`set.seed()` makes the "random" draw repeatable -- everyone who uses the same seed gets the same sample. Change the number and you get a different random sample.
+
+```{r}
+set.seed(611)
+
+my_sample <- population %>%
+  slice_sample(n = 50)
+
+my_sample %>%
+  summarize(sample_mean = mean(price),
+            sample_sd = sd(price),
+            n = n())
+```
+
+Our sample mean (usually written $\bar{x}$, "x-bar") is our best guess at $\mu$. It's close-ish but not exactly right. Here's what the sample itself looks like:
+
+```{r}
+ggplot(my_sample, aes(x = price)) +
+  geom_histogram(bins = 15, fill = "steelblue", color = "white") +
+  geom_vline(xintercept = mu, linetype = "dashed") +
+  labs(title = "One sample of 50 diamonds",
+       x = "Price (US $)", y = "Number of diamonds")
+```
+
+The sample looks like a rough, noisy copy of the population -- still lopsided.
+
+## 3. The sampling distribution
+
+Here's the key question: **if we drew a different sample, how different would our answer be?** Let's do it a few times:
+
+```{r}
+set.seed(1)
+population %>% slice_sample(n = 50) %>% summarize(sample_mean = mean(price))
+population %>% slice_sample(n = 50) %>% summarize(sample_mean = mean(price))
+population %>% slice_sample(n = 50) %>% summarize(sample_mean = mean(price))
+```
+
+Every sample gives a different mean. If we did this thousands of times and made a histogram of all those sample means, we'd get the **sampling distribution of the mean**. Typing it thousands of times isn't practical, so we let the computer do it...
+
+***
+
+# Monte Carlo simulation{#montecarlo}
+
+A **Monte Carlo simulation** just means: *use the computer to repeat a random process many times, then look at what happened.* (It's named after the casino -- lots of repeated chance events.) It's one of the most useful tools you'll learn, because it lets you answer "what would happen if I repeated my study?" without having to repeat your study.
+
+The recipe is always the same:
+
+1. Write code that does the random thing **once** (draw a sample, compute the mean).
+2. Repeat it many times (`replicate()` does this).
+3. Collect the results in a data frame and summarize/plot them.
+
+```{r}
+# Step 1: do it once
+mean(sample(population$price, size = 50))
+
+# Step 2: do it 5000 times
+set.seed(611)
+sample_means <- replicate(5000, mean(sample(population$price, size = 50)))
+
+# Step 3: put results in a data frame (so we can use dplyr and ggplot)
+sampling_dist <- tibble(sample_mean = sample_means)
+sampling_dist
+```
+
+(We used base R's `sample()` here, which picks random values from a single vector, rather than `slice_sample()`, which picks rows from a data frame. Same idea, and `sample()` is faster when we're repeating thousands of times.)
+
+Now look at the sampling distribution:
+
+```{r}
+ggplot(sampling_dist, aes(x = sample_mean)) +
+  geom_histogram(bins = 50, fill = "darkorange", color = "white") +
+  geom_vline(xintercept = mu, linetype = "dashed") +
+  labs(title = "Sampling distribution: 5000 sample means (n = 50 each)",
+       x = "Sample mean price (US $)", y = "Number of samples")
+```
+
+Three things to notice:
+
+1. It's **centered on $\mu$**. On average, sample means get it right (the sample mean is *unbiased*).
+2. It's **much narrower** than the population. Individual diamonds vary a lot; averages of 50 diamonds vary much less.
+3. It's **much more symmetric and bell-shaped** than the population, even though the population is lopsided.
+
+## The standard error
+
+The standard deviation of the sampling distribution has a special name: the **standard error (SE)**. It tells you how far a typical sample mean lands from the truth. Theory says it should equal $\sigma / \sqrt{n}$. Let's check with wrangling:
+
+```{r}
+sampling_dist %>%
+  summarize(mean_of_sample_means = mean(sample_mean),
+            sd_of_sample_means = sd(sample_mean)) %>%  # this is the simulated SE
+  mutate(true_mu = mu,
+         theoretical_se = sigma / sqrt(50))
+```
+
+The simulation and the formula agree. That's the payoff: in real research you only get **one** sample, but the formula lets you estimate how much your mean would bounce around anyway.
+
+## Putting the three side by side
+
+distribution | what one data point is | what you have in real life? | centered on | spread
+-------------|------------------------|-----------------------------|-------------|-------
+**Population** | one diamond | never | $\mu$ | $\sigma$
+**Sample** | one diamond | yes -- your data | $\bar{x}$ (close to $\mu$) | $s$ (close to $\sigma$)
+**Sampling distribution** | one sample's *mean* | never (it's imagined / simulated) | $\mu$ | SE $= \sigma/\sqrt{n}$
+
+***
+
+# Sample size and the Central Limit Theorem{#clt}
+
+What happens to these distributions as the sample size, $n$, gets bigger? Let's write a small function that runs our Monte Carlo simulation for any `n`, then run it for several sample sizes and stack the results with `bind_rows()`.
+
+```{r}
+simulate_means <- function(n, reps = 5000) {
+  tibble(n = n,
+         sample_mean = replicate(reps, mean(sample(population$price, size = n))))
+}
+
+set.seed(611)
+sims_by_n <- bind_rows(simulate_means(1),
+                       simulate_means(2),
+                       simulate_means(5),
+                       simulate_means(15),
+                       simulate_means(50),
+                       simulate_means(200))
+
+sims_by_n %>%
+  group_by(n) %>%
+  summarize(reps = n())
+```
+
+(A "sample mean" of 1 diamond is just one random diamond -- so the `n = 1` panel is the population itself.)
+
+```{r fig.height = 6}
+ggplot(sims_by_n, aes(x = sample_mean)) +
+  geom_histogram(bins = 50, fill = "darkorange", color = "white") +
+  geom_vline(xintercept = mu, linetype = "dashed") +
+  facet_wrap(~ n, scales = "free", labeller = label_both) +
+  labs(title = "Sampling distribution of the mean at different sample sizes",
+       x = "Sample mean price (US $)", y = "Number of samples")
+```
+
+As $n$ increases, the sampling distribution gets **more and more bell-shaped (normal)**, even though the population is very lopsided. This is the **Central Limit Theorem (CLT)**: *for a large enough sample, the distribution of sample means is approximately normal, centered on $\mu$, with SE $= \sigma/\sqrt{n}$ -- no matter what shape the population has.*
+
+(We used `scales = "free"` so each panel zooms in on its own data and you can compare **shapes**. Let's also compare **spreads** directly.)
+
+```{r}
+sims_by_n %>%
+  group_by(n) %>%
+  summarize(simulated_se = sd(sample_mean)) %>%
+  mutate(theoretical_se = sigma / sqrt(n))
+```
+
+The SE shrinks as $n$ grows -- but notice it shrinks with the **square root** of $n$. To cut your SE in half, you need **four times** as many observations.
+
+## A very common misconception
+
+> "As my sample gets bigger, my *data* become normally distributed."
+
+**No!** It's the distribution of **sample means** that becomes normal. A bigger sample just looks more and more like the **population** -- which in this case is lopsided. Let's see it:
+
+```{r fig.height = 3}
+set.seed(611)
+samples_by_n <- bind_rows(population %>% slice_sample(n = 15) %>% mutate(n = 15),
+                          population %>% slice_sample(n = 200) %>% mutate(n = 200),
+                          population %>% slice_sample(n = 5000) %>% mutate(n = 5000))
+
+ggplot(samples_by_n, aes(x = price)) +
+  geom_histogram(bins = 30, fill = "steelblue", color = "white") +
+  facet_wrap(~ n, scales = "free_y", labeller = label_both) +
+  labs(title = "Individual samples of different sizes (NOT sample means)",
+       x = "Price (US $)", y = "Number of diamonds")
+```
+
+The bigger the sample, the more it looks like the population: lots of cheap diamonds and a long tail of expensive ones. It never turns into a bell curve.
+
+### You try
+
+Re-run the CLT simulation on a variable with a different shape. `carat` is lopsided like `price`; `depth` is already fairly bell-shaped. Pick one, and use `facet_wrap()` to look at the sampling distribution for n = 1, 5, and 50. How quickly does it look normal compared to `price`? (Hint: copy `simulate_means()` and change `population$price` to your variable.)
+
+```{r}
+# your code here
+```
+
+***
+
+# Hypothesis testing with a sampling distribution{#hypothesis}
+
+Everything above is the machinery behind **hypothesis testing**. Let's see how with a concrete question:
+
+> *Are Ideal-cut diamonds priced differently from the average diamond?*
+
+Imagine we can only afford to look at **50** Ideal-cut diamonds.
+
+```{r}
+set.seed(611)
+
+ideal_sample <- population %>%
+  filter(cut == "Ideal") %>%
+  slice_sample(n = 50)
+
+observed_mean <- ideal_sample %>%
+  summarize(m = mean(price)) %>%
+  pull(m)
+
+observed_mean
+mu
+```
+
+The Ideal sample's mean is different from $\mu$. But we just learned that *any* random sample of 50 diamonds will have a mean that differs from $\mu$ a bit. So the real question is:
+
+> *Is our sample mean further from $\mu$ than we'd expect from random sampling alone?*
+
+## Step 1: State the null hypothesis
+
+The **null hypothesis** ($H_0$) is the "nothing interesting is going on" story: *Ideal diamonds are just like any other diamonds, so their mean price is $\mu$.* The **alternative hypothesis** ($H_1$) is that their mean price is something other than $\mu$.
+
+## Step 2: Build the sampling distribution assuming the null is true
+
+If $H_0$ is true, our 50 Ideal diamonds are like 50 random diamonds from the population. We already know how to simulate that! This gives us the **null distribution** -- the sample means we'd expect if nothing interesting were going on.
+
+```{r}
+set.seed(611)
+null_dist <- tibble(sample_mean = replicate(5000, mean(sample(population$price, size = 50))))
+
+ggplot(null_dist, aes(x = sample_mean)) +
+  geom_histogram(bins = 50, fill = "grey70", color = "white") +
+  geom_vline(xintercept = mu, linetype = "dashed") +
+  geom_vline(xintercept = observed_mean, color = "red", linewidth = 1) +
+  labs(title = "Null distribution (grey) vs. our observed Ideal-cut mean (red)",
+       x = "Sample mean price (US $)", y = "Number of samples")
+```
+
+## Step 3: How surprising is our result? (the *p*-value)
+
+The ***p*-value** is the proportion of null samples that are **at least as far from $\mu$** as ours (in either direction -- that's what "two-sided" means). We can compute it with wrangling:
+
+```{r}
+observed_distance <- abs(observed_mean - mu)
+
+null_dist %>%
+  mutate(distance = abs(sample_mean - mu),
+         as_extreme = distance >= observed_distance) %>%
+  summarize(p_value = mean(as_extreme)) # mean of TRUE/FALSE = proportion TRUE
+```
+
+## Step 4: Make a decision
+
+By convention, if $p < .05$ we **reject the null hypothesis** and say the result is *statistically significant*. If $p \geq .05$, we **fail to reject** -- which means "we can't tell this apart from random sampling," *not* "the null is true."
+
+## Checking against the formula: `t.test()`
+
+In real research we can't simulate from the population, so we use the theory from the CLT instead: the one-sample *t*-test. It estimates the SE from the sample ($s / \sqrt{n}$) and compares the observed mean to a *t* distribution. It should give a similar answer to our simulation.
+
+```{r}
+t.test(ideal_sample$price, mu = mu)
+```
+
+## Here's the twist
+
+Because we have the whole population, we can check the truth directly:
+
+```{r}
+population %>%
+  filter(cut == "Ideal") %>%
+  summarize(true_ideal_mean = mean(price)) %>%
+  mutate(mu = mu,
+         true_difference = true_ideal_mean - mu)
+```
+
+Ideal diamonds really *are* priced differently from the population mean (they're actually cheaper on average!). So if your test above wasn't significant, **the test missed a real difference.** That's not a mistake in the math -- with n = 50 the SE is large compared to the size of the difference, so samples often can't detect it.
+
+### You try
+
+1. Re-run the hypothesis test (both the simulation and `t.test()`) with `n = 200` and then `n = 500` Ideal diamonds. (Remember to also change the `size` in the null distribution!) What happens to the *p*-value? Why? (Hint: what happens to the SE as $n$ grows?)
+
+```{r}
+# your code here
+```
+
+2. Now test a group that really *isn't* different. Draw 50 diamonds completely at random from `population` and test them against $\mu$. Repeat this a few times with different seeds. How often do you get $p < .05$? About how often *should* you, in the long run? (We'll make this idea precise in Lab 6.)
+
+```{r}
+# your code here
+```
+
+***
+
+# Mini-project: World Happiness{#project}
+
+Now you'll run the whole workflow -- import, wrangle, plot, sample, test -- on a new dataset. The World Happiness data contain survey-based happiness scores and national indicators for 136 countries.
+
+Use only the `dplyr` verbs covered above (`filter()`, `arrange()`, `select()`, `mutate()`, `summarize()`, `group_by()`), plus the sampling tools (`slice_sample()`, `sample()`, `replicate()`). Plot templates are provided -- just fill in the blanks.
+
+variable | meaning
+---------|--------
+`country` | country name
+`happiness` | average life-satisfaction rating (0-10 scale)
+`gdp` | log GDP per person
+`support` | proportion with someone to count on in times of trouble
+`life` | healthy life expectancy (years)
+`freedom` | proportion satisfied with their freedom to make life choices
+`generosity` | generosity (adjusted for GDP; can be negative)
+`corruption` | perceived corruption (0-1; higher = more corrupt)
+`world` | region code (1-4)
+
+## Part 1: Import and clean
+
+1. Download the data with the code below, then use `clean_names()` from `{janitor}` to convert the variable names to `snake_case`. Save the result as `world_happiness`.
+
+```{r}
+world_happiness <- rio::import("https://raw.githubusercontent.com/uopsych/psy611/master/labs/resources/lab5/data/world_happiness.csv")
+
+# your code here
+```
+
+2. The `world` variable was imported as an integer, but it's really a category. Use `mutate()` to convert it to a factor. Some countries are missing `gdp`; use `filter()` with `!is.na(gdp)` to drop them, and save the result as `wh`. How many countries are left?
+
+```{r}
+# your code here
+```
+
+## Part 2: Wrangle
+
+3. Use `mutate()` to create a variable `gdp_group` that is `"high"` if a country's `gdp` is above the median `gdp` and `"low"` otherwise. (Hint: `ifelse()`, and `median()`.)
+
+```{r}
+# your code here
+```
+
+4. Using `group_by()` and `summarize()`, report the mean and SD of `happiness`, and the number of countries, for each `gdp_group`.
+
+```{r}
+# your code here
+```
+
+5. Which 5 countries are happiest? Show only `country`, `happiness`, and `gdp_group`.
+
+```{r}
+# your code here
+```
+
+## Part 3: Plot
+
+6. Make a histogram of `happiness` and one of `corruption`. Describe their shapes. Which one is lopsided?
+
+```{r eval = FALSE}
+ggplot(wh, aes(x = ______)) +
+  geom_histogram(bins = 20, fill = "steelblue", color = "white")
+```
+
+## Part 4: Sampling and the CLT
+
+For this part, treat the 136 countries in `world_happiness` (all of them, including those missing `gdp`) as the **population** of countries.
+
+7. Calculate the population mean and SD of `corruption` (careful -- there are missing values). Save them as `mu_corr` and `sigma_corr`.
+
+```{r}
+# your code here
+```
+
+8. Using a Monte Carlo simulation, build the sampling distribution of the mean of `corruption` for samples of n = 2, n = 10, and n = 30 countries. (Hint: remove the `NA`s first, e.g. `corr <- world_happiness %>% filter(!is.na(corruption)) %>% pull(corruption)`, then adapt `simulate_means()`. Use 5000 replications.) Plot the three sampling distributions with `facet_wrap()`.
+
+```{r}
+# your code here
+```
+
+9. For each n, compare the SD of your simulated sample means to $\sigma / \sqrt{n}$. Do they match? Describe in 1-2 sentences how the **shape** and **spread** of the sampling distribution change with n.
+
+```{r}
+# your code here
+```
+
+> **Note:** with only 136 countries and samples of 30, we're sampling a big chunk of the population, so the simulated SE will come out a bit *smaller* than $\sigma/\sqrt{n}$. That's expected -- the formula assumes the population is much bigger than the sample.
+
+## Part 5: Hypothesis test
+
+10. Researchers often claim that wealthier countries are happier. Using `wh`, the mean happiness across all countries is our reference value. Test whether the mean `happiness` of **high-GDP** countries differs from it:
+    a. State the null and alternative hypotheses in words.
+    b. Build a null distribution with a Monte Carlo simulation (samples of the same size as the high-GDP group, drawn from all of `wh`), plot it with a vertical line at the observed high-GDP mean, and compute the *p*-value.
+    c. Run `t.test()` on the high-GDP countries' `happiness` with `mu` set to the overall mean.
+    d. Write 2-3 sentences interpreting the results.
+
+```{r}
+# your code here
+```
