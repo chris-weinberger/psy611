@@ -1,0 +1,151 @@
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## R Markdown
+
+This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
+
+When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
+
+---
+title: 'PSY 611 Homework #2'
+author: "YOUR NAME HERE"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+---
+
+# Instructions
+
+Please complete this assignment using the RMarkdown file provided.
+
+Before beginning:
+
+1.  Include your name in the preamble above.
+2.  Rename the file to include your last name (e.g., `lastname-homework-2.Rmd`).
+3.  Complete the questions by adding both R code to the code chunks and written responses where requested. SHOW ALL YOUR WORK leading up to your answer. Annotate your code.
+4.  Submit both your completed `.Rmd` file and the knitted output.
+
+You may discuss homework assignments with your classmates; however, the work you submit, including both your R code and written responses, should be your own.
+
+**Data:** Several questions use the dataset referred to as `homework-world`. This dataset is similar to the World Happiness dataset you used in Lab 2 and contains an additional variable called `World`. So-called "first world" countries (coded 1) are those that were aligned with the United States after World War II (e.g., members of NATO) or were considered to be clearly in the U.S. sphere of influence. "Second world" countries (coded 2) are former members of the Soviet Union or countries considered to have been clearly in the Soviet Union's sphere of influence. "Third world" countries (coded 3) include those considered by the United Nations to be among the least developed countries in the world. The remaining countries are coded 4 for this variable.
+
+
+# Question 1
+
+Using the `homework-world` dataset:
+
+- Calculate the correlation between the average perception of freedom in a country and the typical generosity of its citizens.
+
+  **Your response:**
+
+- Create a scatterplot showing the relationship between freedom and generosity.
+
+- Create a matrix of scatterplots for the happiness, freedom, and support variables. The scatterplot for each pair should include the linear best fit line (a straight line). (You may need to consult the help page for a particular function.)
+
+- According to the matrix of scatterplots created above, does a linear relationship seem to describe any of the pairwise relationships?
+
+  **Your response:**
+
+- Are there any countries that stand out as being unusual in happiness, freedom, and support by their distance from the remaining countries? [Use the criterion of above or below 2.5 standard deviations from the mean. Identify these countries by name and demonstrate how they differ from the others.]
+
+  **Your response:**
+
+```{r}
+
+```
+
+# Question 2
+
+You are studying whether an SSRI is effective for 80% of patients. You randomly sample 12 patients.
+
+- How many patients do you expect to report that the medication is effective?
+
+  **Your response:**
+
+- You find that only 3 of your 12 patients report the medication is effective. How likely is this finding if the SSRI is indeed effective for 80% of patients?
+
+  **Your response:**
+
+```{r}
+
+```
+
+# Question 3
+
+A colleague designs a classroom test, administers it year after year to a very large number of students, claims the distribution is normal, and tells you that the middle 50% of the scores fall between 45 and 67. 
+
+- What is the mean and standard deviation of this test?
+
+  **Your response:**
+
+- How likely would it be for a student to receive a grade of 83 or higher? 
+
+  **Your response:**
+
+```{r}
+
+```
+
+# Question 4
+
+Imagine a student taking a multiple-choice exam. Each question has four possible answers (A, B, C, and D). Only one is correct. The student hasn't studied and decides to guess randomly on every question.
+
+- Write a function called `guess_exam()` that simulates a student guessing on n multiple-choice questions. Your function should: 
+  1) Take n as an argument representing the number of questions. 
+  2) Simulate whether each response is correct (1) or incorrect (0). Assume a 25% chance of answering each question correctly.
+  3) Return the total number of correct answers.
+
+- Test your function with n = 5, n = 20, and n = 100. 
+
+- Run `guess_exam(20)` three times. Do you always get the same number of correct answers? Briefly explain why or why not.
+
+  **Your response:**
+
+- Calculate the probability that a student guessing randomly gets either 10 or 19 out of 20 questions correct.
+
+  **Your response:**
+  
+- Calculate the probability that the student gets between 8 and 12 questions correct (inclusive) questions correct. 
+
+  **Your response:**
+  
+- Using your guess_exam() function, simulate the results of 100 students, each independently guessing on a 20-question exam. Store their scores in a vector called `scores`. You might consider using a `for loop`, as we did in Lab 4.
+
+- Plot a histogram of the 100 scores. Calculate their mean and standard deviation.
+
+  **Your response:**
+  
+- Based on the binomial distribution, calculate the theoretical expected number of correct answers on a 20-question exam. Compare this to the mean from your simulation. Do you get the same means? Briefly explain why or why not.
+
+  **Your response:**
+
+  
+```{r}
+set.seed(611) # Run this together with your code
+```
+
+
+# Question 5
+
+The probability distribution functions beginning with r (e.g., `rbinom`, `rnorm`, `rchisq`, etc) can be used to simulate drawing from a known distribution many times, if you set the `n` parameter to a large integer, like 10000. Using this method of simulation and `n=10000`, investigate the relationship between two distributions using the following steps:
+
+- Generate Z-scores from simulation. 
+
+- Plot a histogram of squared Z-scores. 
+
+- Generate 10,000 observations from a chi-square distribution with 1 degree of freedom using `rchisq()` and plot another histogram. Compare the shapes of the two distributions.
+
+  **Your response:**
+
+- Compare the mean of your squared Z-scores with the mean of the observations generated by `rchisq()`. What does this suggest about the relationship between the two distributions?
+
+  **Your response:**
+
+```{r}
+set.seed(611) # Run this together with your code
+
+```
+
