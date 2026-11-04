@@ -7,7 +7,7 @@ output:
     toc_depth: 3
     toc_float: TRUE
 editor_options:
-  chunk_output_type: console
+  chunk_output_type: inline
 ---
 
 You can download the rmd file [here](https://uopsych.github.io/psy611/labs/lab-6.Rmd).
@@ -245,7 +245,7 @@ ggplot(dia_means, aes(x = cut, y = mean_price)) +
 
 # geom_bar(stat = "identity") does the same thing as geom_col()
 ggplot(dia_means, aes(x = cut, y = mean_price)) +
-  geom_bar(fill = "darkorange", alpha = 0.7, stat = "identity")
+  geom_bar(fill = "darkorange", alpha = 0.7,  stat = "identity")
 ```
 
 A bar of means hides how much the data vary and how uncertain each mean is. We'll fix that in the [estimation section](#estimation) by adding confidence intervals.
@@ -264,7 +264,7 @@ ggplot(dia, aes(x = price, fill = size)) +
 Specify the continuous variable with `y=`.
 
 ```{r}
-ggplot(dia, aes(x = cut, y = price)) +
+ggplot(dia, aes(x = cut, y = price, color=size)) +
   geom_boxplot()
 ```
 
@@ -363,38 +363,6 @@ ggplot(data = dia, mapping = aes(x = size, fill = size)) +
                       labels = c("1+ carat" = "1 carat or more",
                                  "under 1 carat" = "Less than 1 carat")) +
   labs(x = "Size")
-```
-
-## Continuous Variables
-
-### Adjust the label intervals
-
-Specify the min, max, and interval with `scale_x_continuous(breaks = seq())`.
-
-```{r}
-# check the range
-x_range <- range(dia$carat, na.rm = TRUE)
-x_range
-
-ggplot(dia,
-       aes(x = carat,
-           y = price)) +
-  geom_point() +
-  scale_x_continuous(breaks = seq(0, 3, 0.5))
-```
-
-### Specify the unit
-
-Add a dollar sign:
-
-```{r}
-ggplot(dia,
-       aes(x = carat,
-           y = price,
-           color = cut)) +
-  geom_point() +
-  scale_x_continuous(breaks = seq(0, 3, 0.5)) +
-  scale_y_continuous(labels = scales::dollar)
 ```
 
 # Labels
@@ -617,6 +585,7 @@ Repeat the coverage simulation for 90% confidence intervals (change `0.975` to `
 
 ```{r}
 # your code here
+
 ```
 
 ***
@@ -735,6 +704,7 @@ Our first sample, `dia`, had 300 diamonds. Bootstrap a 95% CI for its mean `pric
 
 ```{r}
 # your code here
+
 ```
 
 ***

@@ -1,0 +1,968 @@
+---
+title: "Lab 6: Data Visualization with ggplot2 & Estimation"
+output:
+  html_document:
+    theme: cosmo
+    toc: yes
+    toc_depth: 3
+    toc_float: TRUE
+editor_options:
+  chunk_output_type: inline
+---
+
+You can download the rmd file [here](https://uopsych.github.io/psy611/labs/lab-6.Rmd).
+
+```{r setup, include = FALSE}
+# set chunk options
+knitr::opts_chunk$set(message = FALSE,
+                      warning = FALSE)
+
+# suppress scientific notation
+options(scipen = 999)
+
+#load required packages
+library(tidyverse) # includes ggplot2
+library(here) # used to streamline the creation of this document
+library(rio) # for importing data
+library(psych) # for describe()
+library(mosaicData) # for the mini-project data
+library(cowplot) # for arranging multiple plots
+```
+
+# Purpose
+
+Today's lab has two goals:
+
+1. Learn to make clear, customizable graphs with `ggplot2`.
+2. Use those graphs to understand this week's lecture on **estimation and confidence intervals**: what a confidence interval actually means, how sample size affects it, how **bootstrapping** lets you build one without a formula, and how confidence intervals connect to **hypothesis testing**.
+
+We'll continue last week's running example: the `diamonds` data, which we **pretend is the entire population** of diamonds. Because we know the true population values, we can check whether our estimates actually work. At the end you'll do the whole workflow yourself in a **mini-project** with a new dataset.
+
+## Quick recap from Lab 5
+
+```{r}
+# the population (every diamond), with the variable we made last week
+population <- diamonds %>%
+  mutate(price_per_carat = price / carat)
+
+# the true population mean and SD of price
+mu <- mean(population$price)
+sigma <- sd(population$price)
+
+mu
+sigma
+```
+
+Remember the three distributions:
+
+* **Population**: every diamond. We never get to see this in real research.
+* **Sample**: the diamonds we actually measured -- our data.
+* **Sampling distribution**: the distribution of a statistic (like the mean) across *many imagined repeated samples*. We built it with a **Monte Carlo simulation** (repeating a random process many times with the computer). Its SD is the **standard error (SE)**, and by the **Central Limit Theorem** it becomes bell-shaped as n grows.
+
+Today, we'll be a researcher who drew **one sample of 300 diamonds**. We'll use it to learn ggplot.
+
+```{r}
+set.seed(611)
+dia <- population %>%
+  slice_sample(n = 300)
+
+dia
+```
+
+***
+
+# Introduction to Data Visualization
+
+ggplot2 follows a theory of data visualization called the *grammar of graphics*. You can summarize this grammar as:
+
+![](`r here::here("labs", "resources", "lab6","intro-graphing.JPG")`)
+
+Each graph has the following components:
+
+* `data`: the dataset containing the variables you want to visualize
+* `geom`: the type of geometric object you want to graph (i.e., bars, points, boxplots)
+* `aes`: the aesthetic attributes you want to apply to the geometric object (including which variables should be on the x & y axis, the color, shape, and size of the geometric object)
+
+Here is a general ggplot template:
+
+![](`r here::here("labs", "resources", "lab6","ggplot2-template.JPG")`)
+
+**You don't need to remember the syntax!**
+Here's the [ggplot cheat sheet](https://www.maths.usyd.edu.au/u/UG/SM/STAT3022/r/current/Misc/data-visualization-2.1.pdf).
+
+A ggplot object can have multiple components (connected with `+`), each of which adds a layer to the graph.
+
+# ggplot (data)
+
+* specify the dataset(s)
+* specify aesthetics (variables on the x & y axis)
+* use the formula: `ggplot(data = <data>, mapping = aes(x = <x-axis variable>, y = <y-axis variable>))`
+
+```{r}
+# a blank canvas: we've said what goes on the x axis, but not what to draw
+ggplot(data = dia, mapping = aes(x = cut))
+```
+
+## Rename & Reorder Categorical Variables
+
+Categorical variables should be factors. You can change the labels with `recode()` and the order of the categories with `factor(..., levels = )`. Because ggplot works on data frames, you do this with `mutate()` -- exactly the wrangling from Lab 5.
+
+```{r}
+# check the class and the current order of the levels
+class(dia$cut)
+levels(dia$cut)
+
+# rename a label
+dia %>%
+  mutate(cut = recode(cut, "Very Good" = "Very good")) %>%
+  ggplot(mapping = aes(x = cut))
+
+# change the order (worst to best becomes best to worst)
+dia %>%
+  mutate(cut = factor(cut, levels = c("Ideal", "Premium", "Very Good", "Good", "Fair"))) %>%
+  ggplot(mapping = aes(x = cut))
+```
+
+# geom_ (geometric objects)
+
+* specify the type of graph
+* specify grouping variable
+* specify color, shape and size of the geometric objects
+
+## One Categorical Variable (geom_bar)
+
+```{r}
+ggplot(data = dia, mapping = aes(x = cut)) +
+  geom_bar()
+```
+
+### Adjust color
+
+Fill color is set with the `fill` parameter, and outline color with the `color` parameter.
+
+```{r}
+ggplot(data = dia, mapping = aes(x = cut)) +
+  geom_bar(fill = 'cornflowerblue', color = 'black')
+```
+
+Fill the bars with colors based on the levels of a categorical variable by assigning that variable to `fill`.
+**Note:** When `fill` depends on a variable, it has to go *inside* `aes()`. When it's a fixed color, it goes *outside* `aes()`.
+
+```{r}
+ggplot(data = dia, mapping = aes(x = cut, fill = cut)) +
+  geom_bar(color = 'black')
+
+# this doesn't work: R looks for an object called `cut`, not the column
+# ggplot(data = dia, mapping = aes(x = cut)) +
+#   geom_bar(fill = cut, color = 'black')
+
+# this works
+ggplot(data = dia) +
+  geom_bar(aes(x = cut, fill = cut), color = 'black')
+```
+
+## One Continuous Variable (geom_histogram)
+
+```{r}
+ggplot(dia, aes(x = price)) +
+  geom_histogram()
+```
+
+### Adjust bin widths
+
+```{r}
+ggplot(dia, aes(x = price)) +
+  geom_histogram(fill = "darkorange", color = "black", bins = 20)
+```
+
+### Adjust transparency
+
+```{r}
+ggplot(dia, aes(x = price)) +
+  geom_histogram(fill = "darkorange", color = "black", bins = 20, alpha = 0.3)
+```
+
+## Bivariate: Categorical & Categorical (geom_bar)
+
+Let's make a second categorical variable with `mutate()`: is the diamond 1 carat or bigger? Then specify which variable determines the color with `fill`, and the type of bar graph with `position`.
+
+```{r}
+dia <- dia %>%
+  mutate(size = ifelse(carat >= 1, "1+ carat", "under 1 carat"))
+```
+
+### Stacked bar chart
+```{r}
+ggplot(dia, aes(x = cut, fill = size)) +
+  geom_bar(position = "stack")
+```
+
+### Grouped bar chart
+```{r}
+ggplot(dia, aes(x = cut, fill = size)) +
+  geom_bar(position = "dodge")
+```
+
+### Segmented bar chart
+
+```{r}
+ggplot(dia, aes(x = cut, fill = size)) +
+  geom_bar(position = "fill")
+```
+
+Do you find anything wrong with this figure? (Look at the y-axis label.)
+
+```{r}
+ggplot(dia, aes(x = cut, fill = size)) +
+  geom_bar(position = "fill") +
+  scale_y_continuous(labels = scales::percent_format(accuracy = 1)) +
+  labs(y = "Percentage")
+```
+
+What does this tell you about which cuts tend to be big diamonds? Keep this in mind -- it matters later.
+
+## Bivariate: Categorical & Continuous
+
+### Bar graph with group means (geom_col)
+
+**Watch out!** A common mistake is to map a continuous variable straight onto `geom_col()`:
+
+```{r}
+# WRONG: this ADDS UP the prices of every diamond in each group
+ggplot(dia, aes(x = cut, y = price)) +
+  geom_col(fill = "darkorange", alpha = 0.7)
+```
+
+The bars are just the *totals*, so they mostly reflect how many diamonds are in each group. To plot means, **summarize first, then plot** -- wrangling feeds plotting:
+
+```{r}
+dia_means <- dia %>%
+  group_by(cut) %>%
+  summarize(mean_price = mean(price))
+
+ggplot(dia_means, aes(x = cut, y = mean_price)) +
+  geom_col(fill = "darkorange", alpha = 0.7)
+
+# geom_bar(stat = "identity") does the same thing as geom_col()
+ggplot(dia_means, aes(x = cut, y = mean_price)) +
+  geom_bar(fill = "darkorange", alpha = 0.7,  stat = "identity")
+```
+
+A bar of means hides how much the data vary and how uncertain each mean is. We'll fix that in the [estimation section](#estimation) by adding confidence intervals.
+
+### Grouped kernel density plots (geom_density)
+
+A density plot is a smoothed histogram. Specify the continuous variable on the x-axis and the categorical variable with `fill`.
+
+```{r}
+ggplot(dia, aes(x = price, fill = size)) +
+  geom_density(alpha = 0.4)
+```
+
+### Boxplot (geom_boxplot)
+
+Specify the continuous variable with `y=`.
+
+```{r}
+ggplot(dia, aes(x = cut, y = price, color=size)) +
+  geom_boxplot()
+```
+
+Reorder the boxplots by the continuous variable (by default `reorder()` orders by the mean):
+
+```{r}
+ggplot(dia) +
+  geom_boxplot(aes(x = reorder(cut, price), y = price), color = "darkorange", alpha = .7)
+```
+
+## Bivariate: Continuous & Continuous
+
+### Scatterplot (geom_point)
+```{r}
+ggplot(dia,
+       aes(x = carat,
+           y = price)) +
+  geom_point(color = "darkorange")
+```
+
+### Scatterplot with linear fit line
+
+Add a linear fit line with a layer of `geom_smooth`, with a specified `method`.
+
+```{r}
+ggplot(dia,
+       aes(x = carat,
+           y = price)) +
+  geom_point(color = "darkorange") +
+  geom_smooth(se = TRUE, method = "lm")
+```
+
+# Grouping
+
+## Add a grouping variable with color
+
+Specify the grouping variable by adding `color` to `aes()`.
+
+```{r}
+ggplot(dia,
+       aes(x = carat,
+           y = price,
+           color = cut)) +
+  geom_point(color = "darkorange") + # parameters specified outside of aes() override the mapping
+  geom_smooth(method = "lm", se = FALSE)
+```
+
+```{r}
+ggplot(dia,
+       aes(x = carat,
+           y = price,
+           color = cut)) +
+  geom_point() + # keep the color mapping for the dots
+  geom_smooth(method = "lm", se = FALSE)
+```
+
+## Add a grouping variable with facets
+
+```{r}
+ggplot(dia,
+       aes(x = carat,
+           y = price,
+           color = cut)) +
+  geom_point() +
+  geom_smooth(method = "lm") +
+  facet_wrap(~cut)
+```
+
+# Scales
+
+## Categorical Variables
+
+### Re-order categorical variable
+
+Adjust the order with `limits` and the labels with `labels` inside the `scale_x_discrete` layer.
+
+```{r}
+levels(dia$cut)
+
+ggplot(data = dia, mapping = aes(x = cut, fill = cut)) +
+  geom_bar() +
+  scale_x_discrete(limits = c("Fair", "Ideal"), # only show these two, in this order
+                   labels = c("Fair (worst)", "Ideal (best)")) # must match the order of the limits
+```
+
+(Notice that `limits` silently drops any categories you don't list -- handy, but make sure it's what you want!)
+
+### Customize legend
+
+Customize the legend by specifying parameters inside `scale_fill_discrete`.
+
+```{r}
+ggplot(data = dia, mapping = aes(x = size, fill = size)) +
+  geom_bar() +
+  scale_fill_discrete(name = "Diamond size",
+                      labels = c("1+ carat" = "1 carat or more",
+                                 "under 1 carat" = "Less than 1 carat")) +
+  labs(x = "Size")
+```
+
+# Labels
+
+* Have a title
+* Make sure the x and y labels make sense
+
+Specify all labels with `labs`:
+
+```{r}
+ggplot(dia,
+       aes(x = carat,
+           y = price)) +
+  geom_point(color = "darkorange") +
+  geom_smooth(method = "lm") +
+  scale_y_continuous(labels = scales::dollar) +
+  labs(title    = "Heavier diamonds cost more",
+       subtitle = "lm(Price ~ Carat)",
+       x        = "Weight (carats)",
+       y        = "Price",
+       caption  = "Random sample of 300 diamonds from the `diamonds` dataset.")
+```
+
+# Themes
+
+* Specify a general layout
+* Customize the font
+
+Specify text_settings:
+
+```{r}
+text_settings <-
+  theme(plot.title = element_text(size = 16, face = 'bold')) +
+  theme(plot.subtitle = element_text(size = 14)) +
+  theme(axis.title.x = element_text(size = 16, face = 'bold')) +
+  theme(axis.title.y = element_text(size = 16, face = 'bold')) +
+  theme(axis.text.x = element_text(size = 10)) +
+  theme(axis.text.y = element_text(size = 10)) +
+  theme(plot.title = element_text(hjust = 0.5),
+        plot.subtitle = element_text(hjust = 0.5))
+```
+
+```{r}
+ggplot(dia,
+       aes(x = carat,
+           y = price)) +
+  geom_point(color = "darkorange") +
+  geom_smooth(method = "lm") +
+  scale_y_continuous(labels = scales::dollar) +
+  labs(title    = "Heavier diamonds cost more",
+       subtitle = "lm(Price ~ Carat)",
+       x        = "Weight (carats)",
+       y        = "Price",
+       caption  = "Random sample of 300 diamonds from the `diamonds` dataset.") +
+  theme_minimal() +
+  text_settings
+```
+
+# Display Multiple Figures
+
+## Overlaying
+
+Add a density curve on top of a histogram. To do this, the histogram's y-axis must be on the density scale (`after_stat(density)`) rather than counts, so the two layers line up.
+
+```{r}
+ggplot(dia, aes(x = price, y = after_stat(density))) +
+  geom_histogram(fill = "darkorange", color = "black", bins = 20) +
+  geom_density(color = 'steelblue', linewidth = 1.1) +
+  facet_wrap(~size, scales = "free")
+```
+
+## Organize figures into a grid
+
+Assign figures to objects, then arrange them with `plot_grid()` from `{cowplot}`. Here's a good use: putting the **population** next to our **sample** (which we can only do because we're pretending we know the population).
+
+```{r}
+pop_hist <- ggplot(population, aes(x = price)) +
+  geom_histogram(fill = "grey60", color = "white", bins = 40) +
+  geom_vline(xintercept = mu, linetype = "dashed") +
+  scale_x_continuous(labels = scales::dollar) +
+  labs(title = "Population (N = 53,940)", x = "Price", y = "Count") +
+  theme_bw() +
+  theme(plot.title = element_text(hjust = 0.5))
+
+sample_hist <- ggplot(dia, aes(x = price)) +
+  geom_histogram(fill = "steelblue", color = "white", bins = 40) +
+  geom_vline(xintercept = mean(dia$price), color = "red") +
+  geom_vline(xintercept = mu, linetype = "dashed") +
+  scale_x_continuous(labels = scales::dollar) +
+  labs(title = "Our sample (n = 300)", x = "Price", y = "Count") +
+  theme_bw() +
+  theme(plot.title = element_text(hjust = 0.5))
+
+plot_grid(pop_hist, sample_hist)
+```
+
+The dashed line is the true mean $\mu$; the red line is our sample mean $\bar{x}$. They're close but not identical. **How close should we expect them to be?** That's what estimation is about.
+
+***
+
+# Estimation and Confidence Intervals{#estimation}
+
+## Point estimates and the standard error
+
+A **point estimate** is a single best guess at a population value. Our sample mean, $\bar{x}$, is a point estimate of $\mu$.
+
+A single number isn't enough, though -- we also need to say how much it could be off. From Lab 5, the standard error is $\sigma/\sqrt{n}$. In real research we don't know $\sigma$, so we plug in our sample's SD, $s$:
+
+$$SE = \frac{s}{\sqrt{n}}$$
+
+## Building a 95% confidence interval
+
+A **confidence interval (CI)** is a range of plausible values for $\mu$:
+
+$$\bar{x} \pm t_{crit} \times SE$$
+
+$t_{crit}$ is the cutoff from a *t* distribution that leaves 2.5% in each tail (for a 95% CI). We use the *t* distribution rather than the normal because we estimated the SE using $s$ instead of the true $\sigma$, which adds a bit of extra uncertainty -- especially in small samples. `qt()` gives us that cutoff.
+
+Let's compute a 95% CI for the mean price using only `summarize()` and `mutate()`:
+
+```{r}
+dia %>%
+  summarize(mean = mean(price),
+            sd = sd(price),
+            n = n()) %>%
+  mutate(se = sd / sqrt(n),
+         t_crit = qt(0.975, df = n - 1),
+         ci_lower = mean - t_crit * se,
+         ci_upper = mean + t_crit * se)
+```
+
+And we can check our arithmetic with `t.test()`, which reports the same CI:
+
+```{r}
+t.test(dia$price)$conf.int
+```
+
+Does our interval contain the true $\mu$? (We only get to check this because we're pretending to know the population.)
+
+```{r}
+mu
+```
+
+## What does "95% confidence" actually mean?
+
+It's tempting to say "there's a 95% chance $\mu$ is in this interval." But $\mu$ is a fixed number -- it's either in our interval or it's not. The 95% refers to the **method**: *if we repeated our study many times and built a CI each time, about 95% of those intervals would contain $\mu$.*
+
+We can't repeat a real study 100 times, but we can with a **Monte Carlo simulation**. Here's a function that does one study: draw a sample, build a CI.
+
+```{r}
+one_ci <- function(n) {
+  s <- sample(population$price, size = n)
+  m <- mean(s)
+  se <- sd(s) / sqrt(n)
+  t_crit <- qt(0.975, df = n - 1)
+  tibble(n = n, mean = m, ci_lower = m - t_crit * se, ci_upper = m + t_crit * se)
+}
+
+one_ci(n = 30) # one study
+```
+
+Now run 100 studies, stack them into one data frame, and use `mutate()` to flag whether each interval captured $\mu$:
+
+```{r}
+set.seed(611)
+ci_sims <- bind_rows(replicate(100, one_ci(n = 30), simplify = FALSE)) %>%
+  mutate(study = row_number(),
+         captured = ci_lower <= mu & ci_upper >= mu)
+
+ci_sims
+```
+
+```{r fig.height = 7}
+ggplot(ci_sims, aes(y = study, x = mean, color = captured)) +
+  geom_errorbar(aes(xmin = ci_lower, xmax = ci_upper), width = 0) +
+  geom_point(size = 1) +
+  geom_vline(xintercept = mu, linetype = "dashed") +
+  scale_color_manual(values = c("TRUE" = "grey60", "FALSE" = "red"),
+                     labels = c("TRUE" = "Contains μ", "FALSE" = "Misses μ"),
+                     name = NULL) +
+  scale_x_continuous(labels = scales::dollar) +
+  labs(title = "100 studies, 100 confidence intervals (n = 30 each)",
+       x = "Price", y = "Study") +
+  theme_classic()
+```
+
+What proportion of the intervals captured $\mu$?
+
+```{r}
+ci_sims %>%
+  summarize(coverage = mean(captured))
+```
+
+With only 100 studies this bounces around a bit. Let's run many more studies, at a few sample sizes:
+
+```{r}
+set.seed(611)
+coverage_sims <- bind_rows(
+  bind_rows(replicate(2000, one_ci(n = 5),   simplify = FALSE)),
+  bind_rows(replicate(2000, one_ci(n = 30),  simplify = FALSE)),
+  bind_rows(replicate(2000, one_ci(n = 200), simplify = FALSE))
+) %>%
+  mutate(captured = ci_lower <= mu & ci_upper >= mu,
+         width = ci_upper - ci_lower)
+
+coverage_sims %>%
+  group_by(n) %>%
+  summarize(coverage = mean(captured),
+            mean_width = mean(width))
+```
+
+Two lessons:
+
+1. **Bigger samples give narrower intervals.** More data, more precision (and, like the SE, width shrinks with $\sqrt{n}$).
+2. **Coverage is a bit below 95% for small samples.** Why? The *t*-based CI assumes the sampling distribution of the mean is roughly normal. Recall from Lab 5 that `price` is very lopsided, so with small n the sampling distribution isn't normal yet. As n grows, the **Central Limit Theorem** kicks in and coverage approaches 95%. A formula is only as good as its assumptions!
+
+### You try
+
+Repeat the coverage simulation for 90% confidence intervals (change `0.975` to `0.95` -- why?). Does coverage come out near 90%? Are the intervals wider or narrower than the 95% ones?
+
+```{r}
+# your code here
+one_ci_90_pc <- function(n) {
+  s <- sample(population$price, size = n)
+  m <- mean(s)
+  se <- sd(s) / sqrt(n)
+  t_crit <- qt(0.80, df = n - 1)
+  tibble(n = n, mean = m, ci_lower = m - t_crit * se, ci_upper = m + t_crit * se)
+}
+
+ci_sims_90_pc <- bind_rows(replicate(100, one_ci(n = 30), simplify = FALSE)) %>%
+  mutate(study = row_number(),
+         captured = ci_lower <= mu & ci_upper >= mu)
+
+ci_sims_plot <- ggplot(ci_sims, aes(y = study, x = mean, color = captured)) +
+  geom_errorbar(aes(xmin = ci_lower, xmax = ci_upper), width = 0) +
+  geom_point(size = 1) +
+  geom_vline(xintercept = mu, linetype = "dashed") +
+  scale_color_manual(values = c("TRUE" = "grey60", "FALSE" = "red"),
+                     labels = c("TRUE" = "Contains μ", "FALSE" = "Misses μ"),
+                     name = NULL) +
+  scale_x_continuous(labels = scales::dollar) +
+  labs(title = "100 studies, 100 confidence intervals (n = 30 each)",
+       x = "Price", y = "Study") +
+  theme_classic()
+
+ci_sims_90_pc_plot <- ggplot(ci_sims_90_pc, aes(y = study, x = mean, color = captured)) +
+  geom_errorbar(aes(xmin = ci_lower, xmax = ci_upper), width = 0) +
+  geom_point(size = 1) +
+  geom_vline(xintercept = mu, linetype = "dashed") +
+  scale_color_manual(values = c("TRUE" = "grey60", "FALSE" = "red"),
+                     labels = c("TRUE" = "Contains μ", "FALSE" = "Misses μ"),
+                     name = NULL) +
+  scale_x_continuous(labels = scales::dollar) +
+  labs(title = "100 studies, 100 confidence intervals (n = 30 each)",
+       x = "Price", y = "Study") +
+  theme_classic()
+
+plot_grid(ci_sims_plot, ci_sims_90_pc_plot)
+
+```
+
+***
+
+# Bootstrapping{#bootstrap}
+
+So far we've used formulas to get the SE. But what if there's no simple formula (say, for the **median**), or we're worried the formula's assumptions don't hold? **Bootstrapping** lets the computer estimate the sampling distribution from **just your one sample**.
+
+## The idea
+
+We'd love to draw many samples from the population, but we only have our sample. So we treat **our sample as a stand-in for the population**, and draw many new samples *from it*. Each new sample:
+
+* is the **same size** as our original sample, and
+* is drawn **with replacement** -- each diamond can be picked more than once (or not at all). Without replacement, we'd just get our original sample back in a different order.
+
+Each of these is called a **bootstrap sample**. The spread of the statistic across bootstrap samples approximates the spread across real samples, i.e., the standard error.
+
+Let's start with a small sample of 50 diamonds:
+
+```{r}
+set.seed(611)
+small_sample <- population %>%
+  slice_sample(n = 50)
+
+# one bootstrap sample: same size, with replacement
+boot_once <- small_sample %>%
+  slice_sample(n = 50, replace = TRUE)
+
+# some diamonds now appear more than once!
+boot_once %>%
+  group_by(price, carat, cut) %>%
+  summarize(times_picked = n(), .groups = "drop") %>%
+  arrange(desc(times_picked))
+```
+
+## Bootstrap the mean
+
+Now repeat that 5000 times -- another Monte Carlo simulation, just drawing from our sample instead of the population:
+
+```{r}
+set.seed(611)
+boot_means <- replicate(5000, mean(sample(small_sample$price, replace = TRUE)))
+
+boot_dist <- tibble(boot_mean = boot_means)
+
+# bootstrap SE = SD of the bootstrap means; compare to the formula s / sqrt(n)
+boot_dist %>%
+  summarize(boot_se = sd(boot_mean)) %>%
+  mutate(formula_se = sd(small_sample$price) / sqrt(50))
+```
+
+The simplest bootstrap CI (the **percentile** method): take the middle 95% of the bootstrap means.
+
+```{r}
+boot_dist %>%
+  summarize(ci_lower = quantile(boot_mean, 0.025),
+            ci_upper = quantile(boot_mean, 0.975))
+
+# compare to the t-based CI from the formula
+t.test(small_sample$price)$conf.int
+```
+
+## Bootstrap distribution vs. the real sampling distribution
+
+Because we know the population, we can check how well the bootstrap did. Let's simulate the **true** sampling distribution (drawing from the population, as in Lab 5) and overlay it on the **bootstrap** distribution (drawing from our sample). This is also a good example of **plotting two data frames in one figure**: each layer gets its own `data =`.
+
+```{r}
+set.seed(611)
+true_dist <- tibble(sample_mean = replicate(5000, mean(sample(population$price, size = 50))))
+
+ggplot() +
+  geom_density(data = true_dist, aes(x = sample_mean, fill = "True sampling distribution"),
+               alpha = 0.4) +
+  geom_density(data = boot_dist, aes(x = boot_mean, fill = "Bootstrap distribution"),
+               alpha = 0.4) +
+  geom_vline(xintercept = mu, linetype = "dashed") +
+  geom_vline(xintercept = mean(small_sample$price), color = "red") +
+  scale_x_continuous(labels = scales::dollar) +
+  labs(title = "Bootstrapping from one sample of 50 diamonds",
+       subtitle = "dashed = true μ, red = our sample mean",
+       x = "Mean price", y = "Density", fill = NULL) +
+  theme_classic()
+```
+
+Notice:
+
+* The bootstrap distribution has roughly the **right spread and shape** -- that's why the bootstrap SE works.
+* But it's centered on **our sample mean**, not on $\mu$. Bootstrapping can't fix an unlucky sample; it only tells you how uncertain your estimate is.
+
+## Bootstrapping something without an easy formula: the median
+
+Because price is lopsided, the **median** is often a better summary of a "typical" diamond. There's no simple textbook SE formula for the median, but the bootstrap doesn't care:
+
+```{r}
+set.seed(611)
+boot_medians <- tibble(boot_median = replicate(5000, median(sample(small_sample$price, replace = TRUE))))
+
+boot_medians %>%
+  summarize(sample_median = median(small_sample$price),
+            ci_lower = quantile(boot_median, 0.025),
+            ci_upper = quantile(boot_median, 0.975)) %>%
+  mutate(true_median = median(population$price))
+
+ggplot(boot_medians, aes(x = boot_median)) +
+  geom_histogram(bins = 40, fill = "darkorange", color = "white") +
+  labs(title = "Bootstrap distribution of the median",
+       x = "Median price (US $)", y = "Number of bootstrap samples") +
+  theme_classic()
+```
+
+(The histogram looks bumpy because a median can only take values that are actually in -- or halfway between values in -- our 50 diamonds. That's normal for the median.)
+
+### You try
+
+Our first sample, `dia`, had 300 diamonds. Bootstrap a 95% CI for its mean `price` and compare its width to the bootstrap CI from `small_sample` (n = 50). Is the ratio of widths close to what you'd expect from $\sqrt{n}$?
+
+```{r}
+# your code here
+set.seed(611)
+boot_means_large_sample <- replicate(5000, mean(sample(dia$price, replace = TRUE)))
+boot_means_small_sample <- replicate(5000, mean(sample(small_sample$price, replace = TRUE)))
+
+boot_dist <- tibble(boot_mean_ss = boot_means_small_sample, boot_mean_ls = boot_means_large_sample)
+
+# bootstrap SE = SD of the bootstrap means; compare to the formula s / sqrt(n)
+boot_dist %>%
+  summarize(boot_se_ss = sd(boot_mean_ss), boot_se_ls = sd(boot_means_large_sample)) %>%
+  mutate(ratio_of_width = boot_se_ss / boot_se_ls, ratio_of_sqrt_n = sqrt(300) / sqrt(50))
+```
+
+***
+
+# Confidence Intervals and Hypothesis Testing{#hypothesis}
+
+Last week we tested whether one group's mean differed from a known value. Now let's compare **two groups**, and see how CIs and hypothesis tests tell the same story.
+
+> *Research question: Do Ideal-cut diamonds (best cut) and Fair-cut diamonds (worst cut) differ in price?*
+
+We sample 50 diamonds of each cut. (`group_by()` + `slice_sample()` samples within each group.) We convert `cut` to a plain character variable so R forgets about the other three cut levels.
+
+```{r}
+set.seed(611)
+cut_sample <- population %>%
+  filter(cut %in% c("Fair", "Ideal")) %>%
+  group_by(cut) %>%
+  slice_sample(n = 50) %>%
+  ungroup() %>%
+  mutate(cut = as.character(cut))
+
+cut_summary <- cut_sample %>%
+  group_by(cut) %>%
+  summarize(mean = mean(price),
+            sd = sd(price),
+            n = n()) %>%
+  mutate(se = sd / sqrt(n),
+         ci_lower = mean - qt(0.975, df = n - 1) * se,
+         ci_upper = mean + qt(0.975, df = n - 1) * se)
+
+cut_summary
+```
+
+## Plot raw data + means + CIs
+
+A good figure shows the raw data **and** the estimate **and** its uncertainty. This uses two data frames: the raw diamonds (`cut_sample`) and the summary (`cut_summary`).
+
+```{r}
+ggplot(mapping = aes(x = cut)) +
+  geom_jitter(data = cut_sample, aes(y = price), width = 0.15, alpha = 0.3) + # raw data
+  geom_point(data = cut_summary, aes(y = mean), size = 3, color = "red") +    # means
+  geom_errorbar(data = cut_summary, aes(ymin = ci_lower, ymax = ci_upper),     # 95% CIs
+                width = 0.2, color = "red", linewidth = 1) +
+  scale_y_continuous(labels = scales::dollar) +
+  labs(title = "Price of Fair vs. Ideal diamonds",
+       subtitle = "red = mean ± 95% CI",
+       x = "Cut", y = "Price") +
+  theme_classic()
+```
+
+> **Watch out for a common error:** the SE is `sd / sqrt(n)`, not `sd / n`. Dividing by `n` makes error bars look far smaller than they should be.
+
+## The *t*-test
+
+The two-sample *t*-test asks: *is the difference between the group means bigger than we'd expect from sampling variability alone?* `t.test()` also gives a **95% CI for the difference** between means.
+
+```{r}
+t.test(price ~ cut, data = cut_sample)
+```
+
+**The connection:** if the 95% CI for the difference **excludes 0**, then $p < .05$; if it **includes 0**, then $p \geq .05$. They're two views of the same information. The CI is often more useful because it also tells you **how big** the difference plausibly is.
+
+
+# Yes, you can customize EVERYTHING!
+
+ggplot gives you the flexibility to customize almost everything. Data visualization is an art, but it's also an important way of communicating. Even if you'd like to spend hours finding the perfect color combination, clarity and interpretability should always be the priority. Before choosing colors, make sure your palettes have sufficient contrast and are color-blind friendly.
+
+[A good reference for customizing ggplot](https://rkabacoff.github.io/datavis/Customizing.html)
+
+[A guide for finding color blind friendly colors](https://cran.r-project.org/web/packages/colorBlindness/vignettes/colorBlindness.html)
+
+# Selecting specific colors
+
+Want colors that perfectly match your slide design? In PowerPoint and many other programs, you can use an eyedropper tool to find the exact color of any object. The most common color codes are HEX and RGB. Hex codes can be pasted directly as a string for `color` or `fill` arguments in ggplot. RGB colors have to be converted first with `rgb()`. See the example below:
+
+```{r}
+ggplot(cut_summary, aes(x = cut, y = mean, fill = cut)) +
+  geom_col() +
+  geom_errorbar(aes(ymin = ci_lower, ymax = ci_upper), width = 0.2) +
+  scale_fill_manual(values = c("Fair" = "navy",
+                               "Ideal" = "gold")) +
+  labs(x = "Cut", y = "Mean price (US $)",
+       title = "Mean Price by Cut (± 95% CI)") +
+  theme_classic()
+
+ggplot(cut_summary, aes(x = cut, y = mean, fill = cut)) +
+  geom_col() +
+  geom_errorbar(aes(ymin = ci_lower, ymax = ci_upper), width = 0.2) +
+  scale_fill_manual(values = c("Fair" = "#0A7A40", # a HEX code
+                               "Ideal" = rgb(0, 50, 120, maxColorValue = 255))) + # an RGB code
+  labs(x = "Cut", y = "Mean price (US $)",
+       title = "Mean Price by Cut (± 95% CI)") +
+  theme_classic()
+```
+
+# Saving plots
+
+I recommend saving ggplots for publications as .svg. This is a vector graphic format, which means that rather than saving pixels and their colors at a fixed size, it saves the relative position and size of objects. You can zoom into an svg as much as you like and never see pixels. This doesn't work for standard formats like .png and .jpg, which eventually become pixelated.
+
+Additionally, when you specify the size of text elements within `theme()`, you specify them in `pt` units (like font size in Word). The effective font size will change if you manually resize the graphic in your final document. To be precise about this, in the document where you want to insert a graphic:
+
+1. Insert a placeholder shape that has the dimensions of the graphic you would like to add
+1. Note the dimensions of that shape.
+1. Use those dimensions to create the figure in R with the `ggsave()` command, like so:
+
+```{r eval = FALSE}
+# Create a simple plot:
+cut_plot1 <- ggplot(cut_sample, aes(x = cut, y = price)) +
+  geom_boxplot() +
+  labs(x = "Cut",
+       y = "Price (US $)",
+       title = "Diamond Price by Cut") +
+  theme_classic()
+
+cut_plot1
+
+# let's make a png plot first
+ggsave(here("labs/lab6_plots/cut_plot.png"), width = 6, height = 2, units = "in")
+# let's make an svg plot next
+ggsave(here("labs/lab6_plots/cut_plot.svg"), width = 6, height = 2, units = "in")
+```
+
+`ggsave()` assumes you want to save the most recent plot you made. But the first argument can also be a plot that you saved into an object:
+
+```{r eval = FALSE}
+ggsave(cut_plot1, filename = here("labs/lab6_plots/cut_plot2.svg"), width = 6, height = 2, units = "in")
+```
+
+***
+
+# Mini-project: Saratoga Houses{#project}
+
+Now you'll do the whole workflow yourself -- import, wrangle, plot, estimate, test -- on a new dataset. `SaratogaHouses` contains the sale prices and features of 1,728 houses in Saratoga County, New York, in 2006.
+
+Unlike the diamonds, **this is a real sample** -- we don't know the population. So we can't check our answers against the truth; we have to rely on CIs, bootstrapping, and hypothesis tests. That's what real research looks like.
+
+Use the `dplyr` verbs from Lab 5 (`filter()`, `arrange()`, `select()`, `mutate()`, `summarize()`, `group_by()`) and the ggplot tools from today.
+
+## Part 1: Load and wrangle
+
+1. Load the data. Use `select()` to keep only `price`, `livingArea`, `age`, `fuel`, `centralAir`, and `waterfront`. Use `mutate()` to create `price_k` (price in thousands of dollars). Save the result as `houses`.
+
+```{r}
+data(SaratogaHouses, package = "mosaicData")
+
+# your code here
+```
+
+2. Using `group_by()` and `summarize()`, report the mean and median `price_k` and number of houses for each level of `centralAir`.
+
+```{r}
+# your code here
+```
+
+## Part 2: Plot
+
+3. Make a histogram of `price_k` with a dashed vertical line at the mean and a solid line at the median. Describe the shape. Why are the mean and median different?
+
+```{r}
+# your code here
+```
+
+4. Make a scatterplot of `livingArea` (x) vs. `price_k` (y), colored by `centralAir`, with a linear fit line for each group. Give it a clear title, axis labels with units, and a theme of your choice.
+
+```{r}
+# your code here
+```
+
+## Part 3: Estimate
+
+5. Compute a 95% CI for the mean `price_k` of all houses **using the formula** (with `summarize()` and `mutate()`, as above). Check it with `t.test()`.
+
+```{r}
+# your code here
+```
+
+6. Compute a 95% CI for the mean `price_k` **by bootstrapping** (5000 bootstrap samples, percentile method). Plot the bootstrap distribution with vertical lines at the CI limits. How does it compare to the formula CI? Why do you think they agree (or don't), given the shape of the data and the sample size?
+
+```{r}
+# your code here
+```
+
+7. Bootstrap a 95% CI for the **median** `price_k`. In 1-2 sentences, explain why bootstrapping is useful here.
+
+```{r}
+# your code here
+```
+
+## Part 4: Test
+
+*Research question: Do houses with central air sell for different prices than houses without?*
+
+8. Compute the mean `price_k` and 95% CI for each `centralAir` group, and make a plot showing the raw data (jittered points), group means, and CI error bars.
+
+```{r}
+# your code here
+```
+
+9. Run a two-sample `t.test()`. Report the difference in means, its 95% CI, and the *p*-value.
+
+```{r}
+# your code here
+```
+
+10. Run a permutation test (5000 shuffles of the `centralAir` labels) and plot the null distribution with the observed difference marked. Does it agree with the *t*-test?
+
+```{r}
+# your code here
+```
+
+11. Houses with central air might also differ in other ways (size, age...). Make **one** plot that investigates whether a variable like `livingArea` or `age` could explain part of the price difference. In 2-3 sentences, interpret everything from Part 4: Is there a difference? How big is it plausibly? Can we say central air *causes* higher prices?
+
+```{r}
+# your code here
+```
