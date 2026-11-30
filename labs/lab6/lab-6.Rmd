@@ -172,7 +172,7 @@ ggplot(dia, aes(x = price)) +
 
 ```{r}
 ggplot(dia, aes(x = price)) +
-  geom_histogram(fill = "darkorange", color = "black", bins = 20)
+  geom_histogram(fill = "darkorange", color = "black", bins = 50)
 ```
 
 ### Adjust transparency
@@ -256,7 +256,7 @@ A density plot is a smoothed histogram. Specify the continuous variable on the x
 
 ```{r}
 ggplot(dia, aes(x = price, fill = size)) +
-  geom_density(alpha = 0.4)
+  geom_density(alpha = 0.3)
 ```
 
 ### Boxplot (geom_boxplot)
@@ -279,10 +279,8 @@ ggplot(dia) +
 
 ### Scatterplot (geom_point)
 ```{r}
-ggplot(dia,
-       aes(x = carat,
-           y = price)) +
-  geom_point(color = "darkorange")
+ggplot(dia, aes(x = carat,y = price)) +
+  geom_point(color = "blue")
 ```
 
 ### Scatterplot with linear fit line
@@ -360,7 +358,7 @@ Customize the legend by specifying parameters inside `scale_fill_discrete`.
 ggplot(data = dia, mapping = aes(x = size, fill = size)) +
   geom_bar() +
   scale_fill_discrete(name = "Diamond size",
-                      labels = c("1+ carat" = "1 carat or more",
+                      labels = c("1+ carat" = "1 + carat",
                                  "under 1 carat" = "Less than 1 carat")) +
   labs(x = "Size")
 ```
@@ -489,9 +487,9 @@ dia %>%
             sd = sd(price),
             n = n()) %>%
   mutate(se = sd / sqrt(n),
-         t_crit = qt(0.975, df = n - 1),
-         ci_lower = mean - t_crit * se,
-         ci_upper = mean + t_crit * se)
+         t_crit = qt(0.975, df=n-1),
+         lower_ci = mean - t_crit * se,
+         upper_ci = mean + t_crit * se)
 ```
 
 And we can check our arithmetic with `t.test()`, which reports the same CI:
@@ -514,25 +512,22 @@ We can't repeat a real study 100 times, but we can with a **Monte Carlo simulati
 
 ```{r}
 one_ci <- function(n) {
-  s <- sample(population$price, size = n)
+  s <- sample(population$price, size=n)
   m <- mean(s)
   se <- sd(s) / sqrt(n)
-  t_crit <- qt(0.975, df = n - 1)
-  tibble(n = n, mean = m, ci_lower = m - t_crit * se, ci_upper = m + t_crit * se)
+  t_crit = qt(0.975, df=n-1)
+  tibble(n=n, mean=m, se = se, ci_lower = m - t_crit * se, ci_upper = m + t_crit * se)
 }
 
-one_ci(n = 30) # one study
+one_ci(1000)
 ```
 
 Now run 100 studies, stack them into one data frame, and use `mutate()` to flag whether each interval captured $\mu$:
 
 ```{r}
-set.seed(611)
-ci_sims <- bind_rows(replicate(100, one_ci(n = 30), simplify = FALSE)) %>%
+ci_sims <- bind_rows(replicate(100, one_ci(n=30), simplify=FALSE)) %>%
   mutate(study = row_number(),
          captured = ci_lower <= mu & ci_upper >= mu)
-
-ci_sims
 ```
 
 ```{r fig.height = 7}
@@ -585,7 +580,43 @@ Repeat the coverage simulation for 90% confidence intervals (change `0.975` to `
 
 ```{r}
 # your code here
+one_ci_90 <- function(n) {
+  s <- sample(population$price, size=n)
+  m <- mean(s)
+  se <- sd(s) / sqrt(n)
+  t_crit = qt(0.80, df=n-1)
+  tibble(n=n, mean=m, se = se, ci_lower = m - t_crit * se, ci_upper = m + t_crit * se)
+}
 
+ci_sims_90 <- bind_rows(replicate(100, one_ci_90(n=30), simplify=FALSE)) %>%
+  mutate(study = row_number(),
+         captured = ci_lower <= mu & ci_upper >= mu)
+
+one_ci_plot <- ggplot(ci_sims, aes(y = study, x = mean, color = captured)) +
+  geom_errorbar(aes(xmin = ci_lower, xmax = ci_upper), width = 0) +
+  geom_point(size = 1) +
+  geom_vline(xintercept = mu, linetype = "dashed") +
+  scale_color_manual(values = c("TRUE" = "grey60", "FALSE" = "red"),
+                     labels = c("TRUE" = "Contains μ", "FALSE" = "Misses μ"),
+                     name = NULL) +
+  scale_x_continuous(labels = scales::dollar) +
+  labs(title = "100 studies, 100 confidence intervals (n = 30 each)",
+       x = "Price", y = "Study") +
+  theme_classic()
+
+one_ci_plot_90 <- ggplot(ci_sims_90, aes(y = study, x = mean, color = captured)) +
+  geom_errorbar(aes(xmin = ci_lower, xmax = ci_upper), width = 0) +
+  geom_point(size = 1) +
+  geom_vline(xintercept = mu, linetype = "dashed") +
+  scale_color_manual(values = c("TRUE" = "grey60", "FALSE" = "red"),
+                     labels = c("TRUE" = "Contains μ", "FALSE" = "Misses μ"),
+                     name = NULL) +
+  scale_x_continuous(labels = scales::dollar) +
+  labs(title = "100 studies, 100 confidence intervals (n = 30 each)",
+       x = "Price", y = "Study") +
+  theme_classic()
+
+plot_grid(one_ci_plot, one_ci_plot_90)
 ```
 
 ***
@@ -704,7 +735,14 @@ Our first sample, `dia`, had 300 diamonds. Bootstrap a 95% CI for its mean `pric
 
 ```{r}
 # your code here
+boot_means_large_sample <- replicate(5000, mean(sample(dia$price, replace = TRUE)))
+boot_means_small_sample <- replicate(5000, mean(sample(small_sample$price, replace = TRUE)))
 
+boot_dist <- tibble(boot_mean_ss = boot_means_small_sample, boot_means_ls = boot_means_large_sample) 
+
+boot_dist %>%
+  summarize(boot_se_ss = sd(boot_mean_ss), boot_se_ls = sd(boot_means_ls)) %>%
+  mutate(ratio_of_width = boot_se_ss / boot_se_ls, ratio_of_sqrt_n = sqrt(300) / sqrt(50))
 ```
 
 ***

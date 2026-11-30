@@ -1,5 +1,5 @@
 ---
-title: 'Lab 8: One-sample and Paired Samples *t*-tests'
+title: 'Lab 7: One-sample and Paired Samples *t*-tests'
 output:
   html_document:
     theme: cosmo
@@ -135,11 +135,16 @@ Use R to calculate the t-statistic for this example "from scratch":
 ```{r}
 #your code here:
 
-t_stat <- (mean(data$cooperation) - 60) / (sd(data$cooperation) / sqrt(length(data$cooperation)))
-t_stat
+sample_mean <- mean(data$cooperation)
+mu <- 60
+sigma_hat <- sd(data$cooperation)
+N <- nrow(data)
 
-#p value
-pt(q = abs(t_stat), df = length(data$cooperation)-1, lower.tail = FALSE) * 2
+t_stat <- (sample_mean - mu) / (sigma_hat / sqrt(N))
+
+pt(q = abs(t_stat),
+   df = (N - 1),
+   lower.tail = FALSE) * 2
 ```
 
 

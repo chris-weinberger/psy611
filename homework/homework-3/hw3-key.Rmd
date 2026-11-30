@@ -1,0 +1,436 @@
+---
+title: 'PSY 611 Homework #3 -- Answer Key'
+author: "KEY"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+
+# suppress scientific notation
+options(scipen = 999)
+
+# load libraries
+library(tidyverse) # includes dplyr and ggplot2
+library(janitor)   # for clean_names()
+library(rio)       # for import()
+library(cowplot)   # for plot_grid()
+```
+
+# Instructions
+
+Please complete this assignment using the RMarkdown file provided.
+
+Before beginning:
+
+1.  Include your name in the preamble above.
+2.  Rename the file to include your last name (e.g., `lastname-homework-3.Rmd`).
+3.  Complete the questions by adding both R code to the code chunks and written responses where requested. SHOW ALL YOUR WORK leading up to your answer. Annotate your code.
+4.  Submit both your completed `.Rmd` file and the knitted output.
+
+You may discuss homework assignments with your classmates; however, the work you submit, including both your R code and written responses, should be your own.
+
+This assignment covers the material from Labs 5 and 6: data wrangling with `{dplyr}`, data visualization with `{ggplot2}`, sampling distributions and the Central Limit Theorem, hypothesis testing, confidence intervals, and bootstrapping. Unless a question says otherwise, use the `tidyverse` tools from lab (pipes, `filter()`, `arrange()`, `select()`, `mutate()`, `summarize()`, `group_by()`, and `ggplot()`).
+
+**Data:** Questions 1 and 2 use the `homework-world` dataset from Homework #2. As a reminder, the `World` variable codes "first world" countries as 1, "second world" countries as 2, "third world" countries as 3, and all remaining countries as 4. Questions 3 and 4 use simulated data that you will generate with the code provided. Question 5 uses the `ToothGrowth` dataset, which is built into R.
+
+> **Note for graders:** Exact numbers in Questions 3--5 depend on `set.seed(611)` being run at the top of each chunk, as in this key. Students who set the seed in a different place, or draw in a different order, will get slightly different numbers. Grade the reasoning, not the third decimal place.
+
+
+# Question 1 - 6 points
+
+Using the `homework-world` dataset:
+
+- Import the data and use `clean_names()` from `{janitor}` to convert the variable names to `snake_case`. Then use `mutate()` to convert `world` into a factor with the labels `"First"`, `"Second"`, `"Third"`, and `"Other"` (in that order). Save the result as `hw_world`.
+
+```{r}
+# import, clean names, and turn world into a labeled factor
+hw_world <- rio::import("https://raw.githubusercontent.com/uopsych/psy611/master/homework/homework-world.csv") %>%
+  clean_names() %>%
+  mutate(world = factor(world,
+                        levels = c(1, 2, 3, 4),
+                        labels = c("First", "Second", "Third", "Other")))
+
+glimpse(hw_world)
+```
+- Rewrite the following nested code using pipes: `round(sd(hw_world$happiness, na.rm = TRUE), 2)`
+
+```{r}
+# nested version
+round(sd(hw_world$happiness, na.rm = TRUE), 2)
+
+# piped version: take happiness, THEN take the SD, THEN round
+hw_world$happiness %>%
+  sd(na.rm = TRUE) %>%
+  round(2)
+```
+
+- Using `filter()` and `select()`, produce a data frame of the `country`, `happiness`, and `freedom` variables for countries whose `freedom` is **above** the mean `freedom` but whose `happiness` is **below** the mean `happiness`. Sort it from least to most happy. How many countries meet these criteria?
+
+```{r}
+# free but unhappy countries
+free_unhappy <- hw_world %>%
+  filter(freedom > mean(freedom, na.rm = TRUE),
+         happiness < mean(happiness, na.rm = TRUE)) %>%
+  select(country, happiness, freedom) %>%
+  arrange(happiness)
+
+free_unhappy
+nrow(free_unhappy)
+```
+
+
+- Using `mutate()`, create a variable called `support_group` that is `"high"` if a country's `support` is above the median `support` and `"low"` otherwise.
+
+```{r}
+# high vs. low social support (one country is missing support, so it gets NA)
+hw_world <- hw_world %>%
+  mutate(support_group = ifelse(support > median(support, na.rm = TRUE), "high", "low"))
+```
+
+- Using `group_by()` and `summarize()`, report the mean and SD of `happiness`, and the number of countries, for each level of `world`. Sort the result from highest to lowest mean happiness. Which group is happiest? Which group is least happy?
+
+```{r}
+hw_world %>%
+  group_by(world) %>%
+  summarize(mean_happiness = mean(happiness, na.rm = TRUE),
+            sd_happiness = sd(happiness, na.rm = TRUE),
+            n = n()) %>%
+  arrange(desc(mean_happiness))
+```
+
+  **Your response:** First-world countries are the happiest (M = 6.70, SD = 0.74, n = 24), followed by Other (M = 5.53, SD = 0.88, n = 58) and Second (M = 5.42, SD = 0.65, n = 27). Third-world countries are the least happy (M = 4.10, SD = 0.64, n = 27).
+
+- Repeat the summary above, but group by **both** `world` and `support_group`. Within each `world` group, are high-support countries happier than low-support countries?
+
+```{r}
+# happiness by world group AND support group
+hw_world %>%
+  filter(!is.na(support_group)) %>%
+  group_by(world, support_group) %>%
+  summarize(mean_happiness = mean(happiness, na.rm = TRUE),
+            sd_happiness = sd(happiness, na.rm = TRUE),
+            n = n())
+```
+
+  **Your response:** Yes. In every world group, high-support countries are happier than low-support countries: First 6.75 vs. 5.78, Second 5.68 vs. 4.97, Third 4.53 vs. 4.04, Other 5.97 vs. 5.19. A strong answer notes that some cells are very small: only 1 First-world country is low-support (so its SD is `NA`) and only 3 Third-world countries are high-support, so those comparisons are not very trustworthy. (One country, Qatar, is missing `support` and is dropped.)
+
+
+# Question 2 - 5 points
+
+Continue using `hw_world` from Question 1.
+
+- Make a bar graph showing the number of countries in each `world` group. Fill the bars with a different color for each group.
+
+```{r}
+ggplot(hw_world, aes(x = world, fill = world)) +
+  geom_bar(color = "black")
+
+```
+
+- Make a histogram of `generosity` and a histogram of `freedom`. Arrange the two plots side by side with `plot_grid()`. Describe the shape of each distribution.
+
+```{r}
+# histograms side by side
+gen_hist <- ggplot(hw_world, aes(x = generosity)) +
+  geom_histogram(bins = 20, fill = "steelblue", color = "white") +
+  labs(title = "Generosity")
+
+free_hist <- ggplot(hw_world, aes(x = freedom)) +
+  geom_histogram(bins = 20, fill = "darkorange", color = "white") +
+  labs(title = "Freedom")
+
+plot_grid(gen_hist, free_hist)
+```
+
+  **Your response:** `generosity` is centered just below 0 and somewhat **right-skewed**: most countries are between about -0.1 and 0.1, with a tail of very generous countries out to about 0.46 (the mean, 0.003, is above the median, -0.03). `freedom` is **left-skewed**: most countries are between about 0.65 and 0.95, with a tail of less-free countries down to about 0.40 (the mean, 0.75, is below the median, 0.78). 
+
+- Make a boxplot of `happiness` for each `world` group, with the groups ordered from least to most happy.
+
+```{r}
+# boxplot ordered by median happiness
+ggplot(hw_world, aes(x = reorder(world, happiness, FUN = median), y = happiness)) +
+  geom_boxplot() +
+  labs(x = "World")
+```
+
+- Make a scatterplot of `support` (x) vs. `happiness` (y), colored by `world`, with a separate linear fit line for each group. Then make a second version that uses `facet_wrap()` instead of color to separate the groups. Which version do you find easier to read, and why?
+
+```{r}
+# scatterplot: color version
+ggplot(hw_world, aes(x = support, y = happiness, color = world)) +
+  geom_point() +
+  geom_smooth(method = "lm", se = FALSE)
+```
+
+```{r}
+# scatterplot: facet version
+ggplot(hw_world, aes(x = support, y = happiness)) +
+  geom_point() +
+  geom_smooth(method = "lm") +
+  facet_wrap(~ world)
+```
+
+  **Your response:** Either answer is acceptable if it is justified. The colored version makes it easy to compare the *slopes* and *levels* of the groups directly because they share one set of axes, but the points overlap and the "Other" group (the largest) hides the others. The faceted version makes each group's pattern easy to see on its own, but comparing groups requires looking back and forth between panels.
+
+- Make a new dataframe that groups by the `world` levels, and calculates the mean and standard deviation of the happiness levels for each world group. Then add a new column which also calulates the standard error for each group. (Hint: Remember $SE = s / \sqrt{n}$) 
+
+```{r}
+# summarize first, then plot the means with +/- 1 SE
+world_means <- hw_world %>%
+  group_by(world) %>%
+  summarize(mean_happiness = mean(happiness, na.rm = TRUE),
+            sd_happiness = sd(happiness, na.rm = TRUE),
+            n = n()) %>%
+  mutate(se = sd_happiness / sqrt(n)) # sqrt(n), NOT n
+
+world_means
+```
+
+
+- Make a bar graph of the **mean** `happiness` for each `world` group with error bars showing ± 1 standard error. (Hint: Use the dataframe you just created.)
+
+```{r}
+ggplot(world_means, aes(x = world, y = mean_happiness)) +
+  geom_col(fill = "darkorange", alpha = 0.7) +
+  geom_errorbar(aes(ymin = mean_happiness - se, ymax = mean_happiness + se), width = 0.2)
+```
+
+- Take your favorite plot from this question and make it publication-ready: give it a title, axis labels that make sense, a theme of your choice, and a clearly labeled legend (if it has one).
+
+```{r}
+# publication-ready version of the scatterplot
+ggplot(hw_world, aes(x = support, y = happiness, color = world)) +
+  geom_point(alpha = 0.7) +
+  geom_smooth(method = "lm", se = FALSE) +
+  labs(title = "Countries with more social support are happier",
+       x = "Social support (proportion with someone to count on)",
+       y = "Happiness (0-10 life-satisfaction rating)",
+       color = "World group") +
+  theme_minimal() +
+  theme(plot.title = element_text(size = 14, face = "bold", hjust = 0.5))
+```
+
+
+# Question 3 - 6 points
+
+Reaction times (RTs) are one of the most common measures in psychology, and they are almost never normally distributed: most responses are fast, but a few are very slow. Run the code below to create a **population** of 100,000 reaction times (in milliseconds). As in Lab 5, we will pretend this is every reaction time that exists, so we know the true population values.
+
+```{r}
+set.seed(611) # Run this together with your code
+rt_pop <- tibble(rt = 200 + rexp(100000, rate = 1/300))
+```
+
+- Calculate the population mean ($\mu$) and population standard deviation ($\sigma$) of `rt`. Save them as `mu_rt` and `sigma_rt`. Then make a histogram of the population with a dashed vertical line at $\mu$. Is the mean or the median larger? Why?
+
+```{r}
+
+mu_rt <- mean(rt_pop$rt)
+sigma_rt <- sd(rt_pop$rt)
+median_rt <- median(rt_pop$rt)
+```
+
+  **Your response:** $\mu$ = 500.9 ms and $\sigma$ = 301.0 ms. The mean is larger than the median (408.6 ms). The distribution is right-skewed: no RT can be faster than 200 ms, but a few are very slow. Those slow RTs pull the mean upward, while the median (the middle value) is barely affected by them.
+
+
+```{r}
+ggplot(rt_pop, aes(x = rt)) +
+  geom_histogram(bins = 60, fill = "grey60", color = "white") +
+  geom_vline(xintercept = mu_rt, linetype = "dashed") +
+  labs(title = "Population of reaction times",
+       x = "Reaction time (ms)", y = "Count")
+```
+
+- Use `slice_sample()` to draw one sample of 25 reaction times from the population. Calculate its mean and SD. How close are they to $\mu$ and $\sigma$?
+
+```{r}
+rt_sample <- slice_sample(rt_pop, n=25)
+mu_sample <- mean(rt_sample$rt)
+sd_sample <- sd(rt_sample$rt)
+
+```
+
+  **Your response:** The sample of 25 has a mean of about 446 ms and an SD of about 267 ms, so both are somewhat below the population values (501 and 301). This is ordinary sampling error: a sample of 25 from a skewed population often misses the rare, very slow RTs, which makes both the mean and the SD come out too low.
+
+- Write a function called `simulate_rt_means()` that takes a sample size `n` and a number of replications `reps` (default 5000) and returns a data frame of `reps` sample means, each from a sample of size `n`. Use it to build the sampling distribution of the mean for n = 1, n = 5, n = 25, and n = 100, and stack the results with `bind_rows()`.
+
+```{r}
+
+simulate_rt_means <- function(n, reps=5000) {
+  tibble(n=n,
+         sample_mean = replicate(reps, mean(sample(rt_pop$rt, size = n))))
+}
+
+rt_sims <- bind_rows(simulate_rt_means(1),
+                     simulate_rt_means(5),
+                     simulate_rt_means(25),
+                     simulate_rt_means(100))
+
+```
+
+- Plot the four sampling distributions with `facet_wrap()`, with a dashed vertical line at $\mu$. Describe how the **shape** and **spread** of the sampling distribution change as n increases. What principle explains this?
+
+```{r}
+ggplot(rt_sims, aes(x = sample_mean)) +
+  geom_histogram(bins = 50, fill = "darkorange", color = "white") +
+  geom_vline(xintercept = mu_rt, linetype = "dashed") +
+  facet_wrap(~ n, scales = "free", labeller = label_both) +
+  labs(title = "Sampling distribution of the mean RT",
+       x = "Sample mean RT (ms)", y = "Number of samples")
+```
+
+  **Your response:** At n = 1 the sampling distribution is just the population: piled up near 200 ms with a long tail to the right. As n increases, the distribution becomes more symmetric and bell-shaped (at n = 5 it is still visibly skewed; by n = 25 and especially n = 100 it looks close to normal), and it gets much narrower. Throughout, it stays centered on $\mu$. This is the CLT. With a large enough sample, the distribution of sample means is approximately normal, centered on $\mu$, with SE $= \sigma/\sqrt{n}$, regardless of the shape of the population.
+
+- For each n, compare the SD of your simulated sample means to $\sigma / \sqrt{n}$. Do they match? What is the name for the SD of a sampling distribution?
+
+```{r}
+rt_sims %>%
+  group_by(n) %>%
+  summarize(mean_of_means = mean(sample_mean),
+            standard_error = sd(sample_mean)) %>%
+  mutate(true_mean = mean(rt_pop$rt), 
+         theoretical_se = sd(rt_pop$rt) / sqrt(n))
+```
+
+  **Your response:** Yes, they match closely. Simulated vs. theoretical: n = 1: 303 vs. 301; n = 5: 135 vs. 135; n = 25: 60.3 vs. 60.2; n = 100: 30.1 vs. 30.1. The SD of a sampling distribution is called the **standard error (SE)**. The mean of the sample means is about 500 at every n: the sample mean is unbiased.
+
+- A classmate says, "If I collect 5,000 reaction times instead of 25, my reaction times will be normally distributed, so I can stop worrying about the skew." Draw one sample of n = 5000 from `rt_pop` and plot its histogram. Is your classmate right? Explain the difference between the distribution of a sample and the sampling distribution of the mean.
+
+```{r}
+sample_of_5000 <- slice_sample(rt_pop, n=5000)
+
+ggplot(sample_of_5000, aes(x=rt)) +
+  geom_histogram(bins = 50) +
+  labs(title = "One sample of 5,000 reaction times",
+       x = "Reaction time (ms)", y = "Count")
+```
+
+  **Your response:** No. The histogram of 5,000 reaction times is just as skewed as the population. A bigger sample looks *more like the population*, and the population is skewed. What becomes normal as n grows is the sampling distribution of the mean -- the distribution of means across many imagined repeated samples -- not the individual data points in any one sample. (The skew in the raw data still matters for things like the median vs. mean, outliers, and tests that assume normally distributed data.)
+
+
+# Question 4 - 7 points
+
+In class we introduced the one-sample *t*-test. Here you'll use a Monte Carlo simulation to see where the *t*-distribution comes from.
+
+IQ scores are designed to be normally distributed in the population with $\mu = 100$ and $\sigma = 15$. Imagine a researcher who tests a random sample of **n = 10** people. She doesn't know $\sigma$, so she has to estimate the standard error from her sample: $SE = s / \sqrt{n}$, where $s$ is the sample SD. She then calculates how many standard errors her sample mean is from the population mean:
+
+$$t = \frac{\bar{x} - \mu}{s / \sqrt{n}}$$
+
+- Use `rnorm()` to draw one sample of 10 IQ scores. Calculate the sample mean, the sample SD, the estimated SE, and *t* by hand (with `summarize()` and `mutate()`). Check your *t* against `t.test(your_sample, mu = 100)`.
+
+```{r}
+one_sample <- rnorm(n=10, mean=100, sd=15)
+sample_mean <- mean(one_sample)
+sample_SD <- sd(one_sample)
+SE <- sample_SD / sqrt(10)
+(sample_mean - 100) / SE
+```
+
+```{r}
+t.test(one_sample, mu=100)
+```
+
+- Write a function called `one_t()` that takes a sample size `n`, draws one sample of `n` IQ scores, and returns its *t* value. Then use `replicate()` to calculate *t* for **10,000** samples of n = 10, and save the results in a data frame called `t_sims`. (HINT: When calling `replicate()` make sure to include the argument `simplify=FALSE`)
+
+```{r}
+one_t <- function(n) {
+  one_sample <- rnorm(n=n, mean=100, sd=15)
+  sample_mean <- mean(one_sample)
+  sample_SD <- sd(one_sample)
+  SE <- sample_SD / sqrt(n)
+  
+  tibble(n = n,
+         t = (sample_mean - 100) / SE
+  )
+}
+
+t_sims <- bind_rows(replicate(10000, one_t(n=10), simplify = FALSE))
+```
+
+
+- Now edit the function you wrote to make it also include the *z* value, where $z = \dfrac{\bar{x} - \mu}{\sigma / \sqrt{n}}$, which uses the **true** $\sigma = 15$ instead of the sample SD. (Hint: have `one_t()` return a one-row `tibble` with both `t` and `z`, and stack the results with `bind_rows()`, as in Lab 6.) Compare the mean and SD of your simulated *t* values with those of your simulated *z* values. Which one is more spread out? Why?
+
+```{r}
+one_t_z <- function(n) {
+  one_sample <- rnorm(n=n, mean=100, sd=15)
+  sample_mean <- mean(one_sample)
+  sample_SD <- sd(one_sample)
+  SE <- sample_SD / sqrt(n)
+  
+  tibble(n = n,
+         t = (sample_mean - 100) / SE,
+         z = (sample_mean - 100) / (15 / sqrt(10))
+  )
+}
+
+t_z_sims <- bind_rows(replicate(10000, one_t_z(n=10), simplify = FALSE))
+```
+
+
+Comparing the mean and SD of simulated *t* and *z* values:
+```{r}
+t_z_sims %>% 
+  summarize(mean_t = mean(t),
+            mean_z = mean(z),
+            sd_t = sd(t),
+            sd_z = sd(z))
+```
+
+  **Your response:** Both are centered on 0 (mean *t* ≈ -0.004, mean *z* ≈ -0.008). *z* has an SD of about **0.99** (≈ 1, as a standard normal should), but *t* has an SD of about **1.13**: *t* is more spread out. With *z*, the bottom of the fraction is always the same correct value (15/√10). With *t*, the bottom is estimated from the sample SD, which changes from sample to sample. When a sample happens to have a small SD, the SE is underestimated and *t* gets very large. That extra uncertainty from estimating the SE makes *t* values more variable than *z* values. (Theory says the SD of *t* with 9 df is √(9/7) ≈ 1.13, an exact match.)
+
+- Plot a histogram of your simulated *t* values on the density scale (`aes(y = after_stat(density))`). Add the theoretical *t*-distribution with 9 degrees of freedom (since N=10) and the standard normal distribution as curves on top. (Hint: `stat_function(aes(color = "t (df = 9)"), fun = dt, args = list(df = 9))` and `stat_function(aes(color = "Standard normal"), fun = dnorm)`.) Which curve fits your simulation better?
+
+```{r}
+# simulated t vs. theoretical t(9) and normal curves
+ggplot(t_sims, aes(x = t)) +
+  geom_histogram(aes(y = after_stat(density)), binwidth = 0.25,
+                 fill = "grey70", color = "white") +
+  stat_function(aes(color = "t (df = 9)"), fun = dt, args = list(df = 9)) +
+  stat_function(aes(color = "Standard normal"), fun = dnorm) +
+  labs(title = "10,000 simulated t values (n = 10)",
+       x = "t", y = "Density", color = NULL) +
+  theme_classic()
+```
+
+  **Your response:** The *t*(9) curve fits the simulation closely. The two curves look similar at a glance; the normal curve is slightly too tall in the middle. They differ most in the **tails** (beyond about ±2.5): the simulation has more extreme values than the normal curve predicts, and the normal curve drops to almost zero by ±3 while the *t* curve and the histogram do not. The difference is easy to miss in the plot, which is why the probability comparisons below are useful. The *t*-distribution has "heavier tails" for exactly this reason.
+
+- What proportion of your simulated samples have *t* > 2? Compare this to the theoretical probability from the *t*-distribution (`pt()`) and from the standard normal distribution (`pnorm()`). Which theoretical distribution matches the simulation?
+
+```{r}
+# P(t > 2): simulation vs. theory
+t_sims %>%
+  summarize(sim_one_sided = mean(t > 2)) %>%
+  mutate(t_one_sided = pt(2, df = 9, lower.tail = FALSE),
+         normal_one_sided = pnorm(2, lower.tail = FALSE))
+```
+
+  **Your response:** Simulated *P*(*t* > 2) = **.036**. The *t*-distribution gives `pt(2, 9, lower.tail = FALSE)` = **.038** (a match), and the normal gives **.023** (too small, by about 40%). 
+
+- Find the value that cuts off the top 2.5% of your simulated *t* values (`quantile()`). Compare it to `qt(0.975, df = 9)` and `qnorm(0.975)`.
+
+```{r}
+quantile(t_sims$t, .975)
+```
+
+```{r}
+qt(0.975, df = 9)
+qnorm(0.975)
+```
+
+- Repeat the simulation of *t* with n = 30. Calculate the proportion of *t* > 2 again and compare it to `pt(2, df = 29, lower.tail = FALSE)` and to the normal distribution. What happens to the difference between the *t*-distribution and the normal distribution as n gets bigger? Why?
+
+
+```{r}
+t_sims_n_30 <- bind_rows(replicate(10000, one_t(n=30), simplify = FALSE))
+t_sims_n_30 %>%
+  mutate(greater_2 = t>2) %>%
+  summarize(sd_t = sd(t),
+            sim_one_sided = mean(greater_2)) %>%
+  mutate(t_one_sided = pt(2, df = 29, lower.tail = FALSE),
+         normal_one_sided = pnorm(2, lower.tail = FALSE))
+```
+
+  **Your response:** With n = 30, simulated *P*(*t* > 2) = **.027**, compared with **.028** from *t*(29) and **.023** from the normal; the SD of *t* drops to about **1.04**. As n grows, the *t*-distribution gets closer to the normal. With more data, the sample SD is a more reliable estimate of $\sigma$, so estimating the SE adds less extra uncertainty. The *t*-distribution's degrees of freedom (n - 1) capture this: more df, thinner tails.

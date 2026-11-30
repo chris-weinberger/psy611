@@ -1,0 +1,264 @@
+---
+title: 'PSY 611 Homework #3'
+author: "YOUR NAME HERE"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+
+# suppress scientific notation
+options(scipen = 999)
+
+# load libraries
+library(tidyverse) # includes dplyr and ggplot2
+library(janitor)   # for clean_names()
+library(rio)       # for import()
+library(cowplot)   # for plot_grid()
+```
+
+# Instructions
+
+Please complete this assignment using the RMarkdown file provided.
+
+Before beginning:
+
+1.  Include your name in the preamble above.
+2.  Rename the file to include your last name (e.g., `lastname-homework-3.Rmd`).
+3.  Complete the questions by adding both R code to the code chunks and written responses where requested. SHOW ALL YOUR WORK leading up to your answer. Annotate your code.
+4.  Submit both your completed `.Rmd` file and the knitted output.
+
+You may discuss homework assignments with your classmates; however, the work you submit, including both your R code and written responses, should be your own.
+
+This assignment covers the material from Labs 5 and 6: data wrangling with `{dplyr}`, data visualization with `{ggplot2}`, sampling distributions and the Central Limit Theorem, hypothesis testing, confidence intervals, and bootstrapping. Unless a question says otherwise, use the `tidyverse` tools from lab (pipes, `filter()`, `arrange()`, `select()`, `mutate()`, `summarize()`, `group_by()`, and `ggplot()`).
+
+**Data:** Questions 1 and 2 use the `homework-world` dataset from Homework #2. As a reminder, the `World` variable codes "first world" countries as 1, "second world" countries as 2, "third world" countries as 3, and all remaining countries as 4. Questions 3 and 4 use simulated data that you will generate with the code provided. Question 5 uses the `ToothGrowth` dataset, which is built into R.
+
+
+# Question 1 - 6 points
+
+Using the `homework-world` dataset:
+
+- Import the data and use `clean_names()` from `{janitor}` to convert the variable names to `snake_case`. Then use `mutate()` to convert `world` into a factor with the labels `"First"`, `"Second"`, `"Third"`, and `"Other"` (in that order). Save the result as `hw_world`.
+
+```{r}
+
+```
+- Rewrite the following nested code using pipes: `round(sd(hw_world$happiness, na.rm = TRUE), 2)`
+
+```{r}
+
+```
+
+- Using `filter()` and `select()`, produce a data frame of the `country`, `happiness`, and `freedom` variables for countries whose `freedom` is **above** the mean `freedom` but whose `happiness` is **below** the mean `happiness`. Sort it from least to most happy. How many countries meet these criteria?
+
+```{r}
+
+```
+
+
+- Using `mutate()`, create a variable called `support_group` that is `"high"` if a country's `support` is above the median `support` and `"low"` otherwise.
+
+```{r}
+
+```
+
+- Using `group_by()` and `summarize()`, report the mean and SD of `happiness`, and the number of countries, for each level of `world`. Sort the result from highest to lowest mean happiness. Which group is happiest? Which group is least happy?
+
+```{r}
+
+```
+
+  **Your response:** 
+
+- Repeat the summary above, but group by **both** `world` and `support_group`. Within each `world` group, are high-support countries happier than low-support countries?
+
+```{r}
+
+```
+
+  **Your response:** 
+
+# Question 2 - 5 points
+
+Continue using `hw_world` from Question 1.
+
+- Make a bar graph showing the number of countries in each `world` group. Fill the bars with a different color for each group.
+
+```{r}
+
+```
+
+- Make a histogram of `generosity` and a histogram of `freedom`. Arrange the two plots side by side with `plot_grid()`. Describe the shape of each distribution.
+
+```{r}
+
+```
+
+  **Your response:**
+
+- Make a boxplot of `happiness` for each `world` group, with the groups ordered from least to most happy.
+
+```{r}
+
+```
+
+- Make a scatterplot of `support` (x) vs. `happiness` (y), colored by `world`, with a separate linear fit line for each group. Then make a second version that uses `facet_wrap()` instead of color to separate the groups. Which version do you find easier to read, and why?
+
+```{r}
+
+```
+
+```{r}
+
+```
+
+  **Your response:** 
+  
+- Make a new dataframe that groups by the `world` levels, and calculates the mean and standard deviation of the happiness levels for each world group. Then add a new column which also calulates the standard error for each group. (Hint: Remember $SE = s / \sqrt{n}$) 
+
+```{r}
+
+```
+
+- Make a bar graph of the **mean** `happiness` for each `world` group with error bars showing ± 1 standard error. (Hint: Use the dataframe you just created.)
+
+```{r}
+
+```
+
+- Take your favorite plot from this question and make it publication-ready: give it a title, axis labels that make sense, a theme of your choice, and a clearly labeled legend (if it has one).
+
+```{r}
+
+```
+
+
+# Question 3 - 6 points
+
+Reaction times (RTs) are one of the most common measures in psychology, and they are almost never normally distributed: most responses are fast, but a few are very slow. Run the code below to create a **population** of 100,000 reaction times (in milliseconds). As in Lab 5, we will pretend this is every reaction time that exists, so we know the true population values.
+
+```{r}
+set.seed(611) # Run this together with your code
+rt_pop <- tibble(rt = 200 + rexp(100000, rate = 1/300))
+```
+
+- Calculate the population mean ($\mu$) and population standard deviation ($\sigma$) of `rt`. Save them as `mu_rt` and `sigma_rt`. Then make a histogram of the population with a dashed vertical line at $\mu$. Is the mean or the median larger? Why?
+
+```{r}
+
+```
+
+  **Your response:**
+
+
+```{r}
+
+```
+
+- Use `slice_sample()` to draw one sample of 25 reaction times from the population. Calculate its mean and SD. How close are they to $\mu$ and $\sigma$?
+
+```{r}
+
+```
+
+  **Your response:** 
+  
+- Write a function called `simulate_rt_means()` that takes a sample size `n` and a number of replications `reps` (default 5000) and returns a data frame of `reps` sample means, each from a sample of size `n`. Use it to build the sampling distribution of the mean for n = 1, n = 5, n = 25, and n = 100, and stack the results with `bind_rows()`.
+
+```{r}
+
+```
+
+- Plot the four sampling distributions with `facet_wrap()`, with a dashed vertical line at $\mu$. Describe how the **shape** and **spread** of the sampling distribution change as n increases. What principle explains this?
+
+```{r}
+
+```
+
+  **Your response:** 
+  
+- For each n, compare the SD of your simulated sample means to $\sigma / \sqrt{n}$. Do they match? What is the name for the SD of a sampling distribution?
+
+```{r}
+
+```
+
+  **Your response:** 
+
+- A classmate says, "If I collect 5,000 reaction times instead of 25, my reaction times will be normally distributed, so I can stop worrying about the skew." Draw one sample of n = 5000 from `rt_pop` and plot its histogram. Is your classmate right? Explain the difference between the distribution of a sample and the sampling distribution of the mean.
+
+```{r}
+
+```
+
+  **Your response:**
+
+
+# Question 4 - 7 points
+
+In class we introduced the one-sample *t*-test. Here you'll use a Monte Carlo simulation to see where the *t*-distribution comes from.
+
+IQ scores are designed to be normally distributed in the population with $\mu = 100$ and $\sigma = 15$. Imagine a researcher who tests a random sample of **n = 10** people. She doesn't know $\sigma$, so she has to estimate the standard error from her sample: $SE = s / \sqrt{n}$, where $s$ is the sample SD. She then calculates how many standard errors her sample mean is from the population mean:
+
+$$t = \frac{\bar{x} - \mu}{s / \sqrt{n}}$$
+
+- Use `rnorm()` to draw one sample of 10 IQ scores. Calculate the sample mean, the sample SD, the estimated SE, and *t* by hand (with `summarize()` and `mutate()`). Check your *t* against `t.test(your_sample, mu = 100)`.
+
+```{r}
+
+```
+
+```{r}
+
+```
+
+- Write a function called `one_t()` that takes a sample size `n`, draws one sample of `n` IQ scores, and returns its *t* value. Then use `replicate()` to calculate *t* for **10,000** samples of n = 10, and save the results in a data frame called `t_sims`. (HINT: When calling `replicate()` make sure to include the argument `simplify=FALSE`)
+
+```{r}
+
+```
+
+
+- Now edit the function you wrote to make it also include the *z* value, where $z = \dfrac{\bar{x} - \mu}{\sigma / \sqrt{n}}$, which uses the **true** $\sigma = 15$ instead of the sample SD. (Hint: have `one_t()` return a one-row `tibble` with both `t` and `z`, and stack the results with `bind_rows()`, as in Lab 6.) Compare the mean and SD of your simulated *t* values with those of your simulated *z* values. Which one is more spread out? Why?
+
+```{r}
+
+```
+
+
+  **Your response:** 
+  
+- Plot a histogram of your simulated *t* values on the density scale (`aes(y = after_stat(density))`). Add the theoretical *t*-distribution with 9 degrees of freedom (since N=10) and the standard normal distribution as curves on top. (Hint: `stat_function(aes(color = "t (df = 9)"), fun = dt, args = list(df = 9))` and `stat_function(aes(color = "Standard normal"), fun = dnorm)`.) Which curve fits your simulation better?
+
+```{r}
+
+```
+
+  **Your response:**
+
+- What proportion of your simulated samples have *t* > 2? Compare this to the theoretical probability from the *t*-distribution (`pt()`) and from the standard normal distribution (`pnorm()`). Which theoretical distribution matches the simulation?
+
+```{r}
+
+```
+
+  **Your response:** 
+
+- Find the value that cuts off the top 2.5% of your simulated *t* values (`quantile()`). Compare it to `qt(0.975, df = 9)` and `qnorm(0.975)`.
+
+```{r}
+
+```
+
+- Repeat the simulation of *t* with n = 30. Calculate the proportion of *t* > 2 again and compare it to `pt(2, df = 29, lower.tail = FALSE)` and to the normal distribution. What happens to the difference between the *t*-distribution and the normal distribution as n gets bigger? Why?
+
+
+```{r}
+
+```
+
+  **Your response:**

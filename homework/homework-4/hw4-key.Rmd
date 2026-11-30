@@ -1,0 +1,480 @@
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+# load all packages you need here
+library(tidyverse)
+library(ggplot2)
+library(dplyr)
+library(car)
+library(lsr)
+library(pwr)
+```
+
+## R Markdown
+
+This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
+
+When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
+
+---
+title: 'PSY 611 Homework #4'
+author: "YOUR NAME HERE"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+---
+
+# Instructions
+
+Please complete this assignment using the RMarkdown file provided.
+
+Before beginning:
+
+1.  Include your name in the preamble above.
+2.  Rename the file to include your last name (e.g., `lastname-homework-4.Rmd`).
+3.  Complete the questions by adding both R code to the code chunks and written responses where requested. SHOW ALL YOUR WORK leading up to your answer. Annotate your code.
+4.  Submit both your completed `.Rmd` file and the knitted output.
+
+You may discuss homework assignments with your classmates; however, the work you submit, including both your R code and written responses, should be your own.
+
+# Question 1
+
+A [recent study](https://link.springer.com/article/10.1007/s11606-018-4610-8) collected data from 5,038 participants and found that the average body temperature was 97.7 degrees F $(SD = 0.72)$.
+
+- Is this significantly different from our [previous benchmark for normal body temperature] (https://www.wired.com/story/98-degrees-is-a-normal-body-temperature-right-not-quite/), 98.6?
+
+  **Your response:** yes, this is statistically significant
+
+```{r}
+t_temp <- (97.7 - 98.6) / (0.72/sqrt(5038))
+pt(q = abs(t_temp), df = (5038 - 1), lower.tail = FALSE) * 2
+```
+
+- Calculate the effect size.
+
+  **Your response:** -1.25
+
+```{r}
+(97.7 - 98.6) / (0.72)
+```
+
+# Question 2
+
+At a conference, you attend a talk about the effectiveness of a DBT therapy intervention on anxiety. The presenter puts up the figure below. The presenter claims that these groups are significantly different from one another, because the experimental group shows significantly lower anxiety than the clinical threshold, but the control group does not. Do you agree with thee presenter? Explain your answer.
+
+```{r}
+data.frame(group = c("control", "DBT"),
+           xbar = c(8, 5),
+           s = c(2.3, 2.4), 
+           N = c(10, 10)) %>%
+  mutate(se = s/sqrt(N),
+         cv = qt(p = .975, df = N-1),
+         moe = se*cv) %>%
+  ggplot(aes(x = group, y = xbar, color = group)) +
+  geom_point(stat = "identity") +
+  geom_hline(aes(yintercept = 9), color = "black", linetype = 2)+
+  geom_errorbar(aes(ymin = xbar-moe, ymax = xbar+moe), width = .8)+
+  guides(color = 'none')+
+  labs(x = "", y = "Anxiety levels", 
+       title = "Anxiety levels by group",
+       caption = "Bars represent 95% confidence intervals. 
+       The dashed horizontal line represents the clinical threshold for anxiety disorders.")+
+  theme_bw()
+```
+
+**Your response:** I disagree with the conclusion. The presenter only compares the CI of each group with the threshold level, but not compares between groups. The control group CI containing 0 while the DBT CI does not doesn't mean that these two groups are statistically different from one another. They should compare two groups directly or examine if the CI of group difference contains 0.
+
+# Question 3
+
+Daylight in Eugene winter is a precious commodity. You believe that undergraduates who live on the top floor of their dorm or apartment building are getting more sun (and more of that sweet, sweet Vitamin D) than students living on the bottom floors. You measure the amount of vitamin D in undergraduates blood streams and record the averages by where students live.
+
+$\hat{\mu}_{\text{TopFloor}}$ = 31 ng/mL
+
+$\hat{\mu}_{\text{BottomFloor}}$ = 26 ng/mL
+
+$\hat{\sigma}_{\text{TopFloor}}$ = 7.4 ng/mL
+
+$\hat{\sigma}_{\text{BottomFloor}}$ = 8.3 ng/mL
+
+$n_{\text{TopFloor}}$ = 20
+
+$n_{\text{BottomFloor}}$ = 23
+
+- Calculate the *t*-statistic for the difference between the two means by formula. Assume the variances of the two groups are equal.
+
+  **Your response:** 2.071212
+
+```{r}
+t_floor <- (31 - 26) / (sqrt(((20 - 1) * 7.4 ^ 2 + (23 - 1) * 8.3 ^ 2) / (20 + 23 - 2)) * (sqrt(1/20 + 1/23)))
+t_floor
+```
+
+- Calculate the p-value. Is the difference between the two means significant? Use $\alpha = .05$ and a two-tailed test. (Don't forget to calculate the degrees of freedom.)
+
+  **Your response:** p=0.04467223. Yes, the difference between the two means is significant.
+
+```{r}
+pt(q = t_floor, df = 20 + 23 - 2, lower.tail = FALSE) * 2
+```
+
+# Question 4
+
+Your collaborator thinks there's a better way to test this question. He conducts a longitudinal study on bottom-floor residents, measuring blood Vitamin D levels one year, and then measures them again if they move to a the top floor the next year. Overall, he manages to measure Vitamin D twice in a group of 16 bottom-then-top floor residents.
+
+$\hat{\mu}_{\text{TopFloor}}$ = 31 ng/mL
+
+$\hat{\mu}_{\text{BottomFloor}}$ = 26 ng/mL
+
+$\hat{\sigma}_{\text{TopFloor}}$ = 7.4 ng/mL
+
+$\hat{\sigma}_{\text{BottomFloor}}$ = 8.3 ng/mL
+
+$n_{\text{TopFloor}}$ = 16
+
+$r_{\text{TopFloor,BottomFloor}}$ = 0.78
+
+- Calculate the *t*-statistic for the difference between the two means.
+
+  **Your response**: 3.790844
+
+```{r}
+t_floor2 <- (31 - 26) / (sqrt(7.4 ^ 2 + 8.3 ^ 2 - 2 * 0.78 * 7.4 * 8.3) / sqrt(16))
+t_floor2
+```
+
+- Calculate the p-value. Is the difference between the two means significant? Use $\alpha = .05$ and a two-tailed test. (Don't forget to calculate the degrees of freedom.)
+
+  **Your response**: p=0.001776171. Yes.
+
+```{r}
+pt(q = t_floor2, df = 16 - 1, lower.tail = FALSE) * 2
+```
+
+- Do you agree that this way is better? What are the advantages and disadvantages of your collaborator's method?
+
+  **Your response**: Yes and no. This way is better in the sense of being able to measure the same group of people, which can potentially be more powerful. However, there is a year of wait in between the measurement of blood vitamin D, which potentially introduces threats to validity such as history, and confounds such as difference in health or climate in between two years.
+
+# Question 5
+
+Use the dataset `homework-nls` for the following question.
+
+- Create the following four new variables:
+
+  - `content_2000`: average of `calm_2000` and `happy_2000`
+  - `sad_2000`: average of `blue_2000` and `depressed_2000`
+  - `content_2010`: average of `calm_2010` and `happy_2010`
+  - `sad_2010`: average of `blue_2010` and `depressed_2010`
+
+```{r}
+homework_nls <- read_csv("homework-nls.csv")
+
+homework_nls$content_2000 <- (homework_nls$calm_2000 + homework_nls$happy_2000)/2
+homework_nls$sad_2000 <- (homework_nls$blue_2000 + homework_nls$depressed_2000)/2
+homework_nls$content_2010 <- (homework_nls$calm_2010 + homework_nls$happy_2010)/2
+homework_nls$sad_2010 <- (homework_nls$blue_2010 + homework_nls$depressed_2010)/2
+```
+
+- Variables should not be combined into composites or averages unless they are measuring the same thing. Report the correlations between the measures being averaged above and comment on whether you think there is sufficient evidence to support these averaging operations.
+
+  **Your response**: For `content_2000`, the correlation between `calm_2000` and `happy_2000` is 0.5325337. For `sad_2000`, the correlation between `blue_2000` and `depressed_2000` is 0.51482. For `content_2010`, the correlation between `calm_2010` and `happy_2010` is 0.6084275. For `sad_2010`, the correlation between `blue_2010` and `depressed_2010` is 0.5544636. These correlation values are positive and relatively moderate, suggesting that the pairs of variables being averaged are measuring not super strongly but still related things. Conceptually, although calm and happy differ in arousal levels, they both represent positive valence, so it makes sense to combine them together to measure contentedness, which also represents positive valence and relatively neutral arousal. Likewise, blue and depressed are both negative valence states, so it makes sense for them to measure sadness together.
+
+```{r}
+cor(homework_nls$calm_2000, homework_nls$happy_2000)
+cor(homework_nls$blue_2000, homework_nls$depressed_2000)
+cor(homework_nls$calm_2010, homework_nls$happy_2010)
+cor(homework_nls$blue_2010, homework_nls$depressed_2010)
+```
+
+- Conduct the appropriate t-tests to determine if contentedness and sadness changed over time. Report the t-value, p-value, confidence interval, and an effect size for each test.
+
+  **Your response**: For contentedness, t = 1.198. p = 0.231. CI is [-0.007578515, 0.031392649]. Cohen's d = 0.01666887. We retain the null hypothesis and conclude that contentedness did not change over time. For sadness, t = 16.763. p \< 2.2e-16. CI is [0.1423305, 0.1800316]. Cohen's d = 0.2332408. We reject the null hypothesis and conclude that sadness scores were significantly different from each other between 2010 and 2000.
+
+```{r}
+t.test(x = homework_nls$content_2010, y = homework_nls$content_2000, paired = TRUE)
+mean(homework_nls$content_2010 - homework_nls$content_2000) / sd(homework_nls$content_2010 - homework_nls$content_2000) 
+# or
+cohensD(x = homework_nls$content_2000, y = homework_nls$content_2010, method = "paired")
+
+t.test(x = homework_nls$sad_2010, y = homework_nls$sad_2000, paired = TRUE)
+mean(homework_nls$sad_2010 - homework_nls$sad_2000) / sd(homework_nls$sad_2010 - homework_nls$sad_2000)
+# or
+cohensD(x = homework_nls$sad_2000, y = homework_nls$sad_2010, method = "paired")
+```
+
+- Create a graphic or two to visualize these effects.
+
+```{r}
+nls_long <- data.frame(
+  contentedness = c(homework_nls$content_2000, homework_nls$content_2010),
+  sadness = c(homework_nls$sad_2000, homework_nls$sad_2010),
+  year = rep(c("2000", "2010"), each = nrow(homework_nls))
+) %>%
+  pivot_longer(cols = c("contentedness", "sadness"),
+               names_to = "mood",
+               values_to = "score")
+
+ggplot(nls_long, aes(x = year, y = score, color = mood)) +
+  geom_line(aes(group = mood), stat = "summary", fun = mean) +
+  stat_summary(fun = mean, geom = "point", size = 3) +
+  stat_summary(fun.data = mean_se, geom = "errorbar", width = 0.3) +
+  labs(title = "Contentedness and Sadness Scores over Time")
+```
+
+# Question 6
+
+Use the dataset `homework-nls` for the following question.
+
+- Create the following two new variables:
+
+  - `diff_content` = `content_2010`-`content_2000`
+  - `diff_sad` = `sad_2010`-`sad_2000`
+
+```{r}
+homework_nls$diff_content <- homework_nls$content_2010 - homework_nls$content_2000
+homework_nls$diff_sad <- homework_nls$sad_2010 - homework_nls$sad_2000
+```
+
+- Conduct independent samples t-tests for each measure; use sex as the grouping variable. Report the t-value, p-value, confidence interval, and effect size for each test.
+
+  **Your response:** For `diff_content`, t = -3.7077, p = 0.0002113, CI is [-0.11286473, -0.03479246], and Cohen's d = -0.09719717. For `diff_sad`, t = 4.2721, p = 1.972e-05, CI is [0.04428903, 0.11940892], and Cohen's d = 0.1176146.
+
+```{r}
+homework_nls <- homework_nls %>%  mutate(
+  sex = factor(sex)
+)
+leveneTest(diff_content ~ sex, data = homework_nls, center = "mean") # Significant p-value indicates the two variances are different
+leveneTest(diff_sad ~ sex, data = homework_nls, center = "mean") # Significant p-value indicates the two variances are different
+
+t.test(diff_content ~ sex, data = homework_nls, var.equal = FALSE)
+t.test(diff_sad ~ sex, data = homework_nls, var.equal = FALSE)
+```
+
+- Conceptually, what kind of effect is being examined with the t-tests in this question?
+
+  **Your response:** The two t-tests are examining sex differences in contentedness and sadness changes over time, respectively. Females showed a significantly lower contentedness change from 2000 to 2010 than males. Specifically, females showed a decrease in contentedness and males showed an increase in contentedness over time. Additionally, females showed a significantly larger sadness change from 2000 to 2010 than males. Specifically, increase in sadness scores is higher for females than for males.
+
+- Create a single figure to visualize these effects. Be sure to include confidence intervals.
+
+```{r}
+m_cont_f <- mean((homework_nls %>% filter(sex == "Female"))$diff_content)
+m_cont_m <- mean((homework_nls %>% filter(sex == "Male"))$diff_content)
+var_cont_f <- var((homework_nls %>% filter(sex == "Female"))$diff_content)
+var_cont_m <- var((homework_nls %>% filter(sex == "Male"))$diff_content)
+n_cont_f <- sum((homework_nls %>% filter(sex == "Female"))$diff_content)
+n_cont_m <- sum((homework_nls %>% filter(sex == "Male"))$diff_content)
+d_cont <- (m_cont_f - m_cont_m) / sqrt(((n_cont_f-1)*var_cont_f + (n_cont_m-1)*var_cont_m) / (n_cont_f+n_cont_m-2))
+print(d_cont)
+  
+m_sad_f <- mean((homework_nls %>% filter(sex == "Female"))$diff_sad)
+m_sad_m <- mean((homework_nls %>% filter(sex == "Male"))$diff_sad)
+var_sad_f <- var((homework_nls %>% filter(sex == "Female"))$diff_sad)
+var_sad_m <- var((homework_nls %>% filter(sex == "Male"))$diff_sad)
+n_sad_f <- sum((homework_nls %>% filter(sex == "Female"))$diff_sad)
+n_sad_m <- sum((homework_nls %>% filter(sex == "Male"))$diff_sad)
+d_sad <- (m_sad_f - m_sad_m) / sqrt(((n_sad_f-1)*var_sad_f + (n_sad_m-1)*var_sad_m) / (n_sad_f+n_sad_m-2))
+print(d_sad)
+
+ngl_emo_long <- homework_nls %>%
+  group_by(sex) %>%
+  summarise(
+    mean_cont_diff = mean(diff_content),
+    se_cont_diff = sd(diff_content) / sqrt(n()),
+    me_cont_diff = qt(0.975, df = n() - 1) * se_cont_diff,
+    mean_sad_diff = mean(diff_sad),
+    se_sad_diff = sd(diff_sad) / sqrt(n()),
+    me_sad_diff = qt(0.975, df = n() - 1) * se_sad_diff
+  ) %>%
+  pivot_longer(
+    cols = c(mean_cont_diff, mean_sad_diff),
+    names_to = "measure",
+    values_to = "mean"
+  ) %>%
+  mutate(me = if_else(measure == "mean_cont_diff", me_cont_diff, me_sad_diff),
+         emo = if_else(measure == "mean_cont_diff", "Contentedness", "Sadness"))
+
+ggplot(ngl_emo_long, aes(x = sex, y = mean, fill = sex)) +
+  geom_bar(stat = "identity") +
+  geom_errorbar(aes(ymin = mean - me, ymax = mean + me), width = 0.3) +
+  facet_wrap(~emo) +
+  labs(x = "Sex", y = "Change (2010 - 2000)", title = "Sex Differences in Contentedness and Sadness Changes") +
+  theme(plot.title = element_text(size = 11))
+```
+
+# Question 7
+
+The "above average effect" (AAE) describes a curious phenomenon in which most people claim to be above average on most positive attributes—a statistical impossibility. This can manifest itself in a lot of ways, including most people claiming to be smarter than average, better than average leaders, and better than average drivers. All of these, of course, fail the test of daily experience, which tells you that most people drive like idiots, couldn’t lead a hungry man to a steak dinner, and would be no better than even-money to win as a contestant on Jeopardy if competing against a fence post. You’ll test if the AAE manifests itself in the world happiness data that we have examined previously in the course.
+
+In the dataset `homework-world-2`, the instructions for the `Happiness` measure were: "Please imagine a ladder, with steps numbered from 0 at the bottom to 10 at the top. The top of the ladder represents the best possible life for you and the bottom of the ladder represents the worst possible life for you. On which step of the ladder would you say you personally feel you stand at this time?"
+
+The variable, `Above_Average`, is scored 1 if the life ladder score was above 5, the mid-point of the life ladder; otherwise it is scored 0.
+
+Test the AAE using the `Happiness` variable. Use the value of 5 as the expected happiness value.
+
+- What is the null hypothesis? What is the alternative hypothesis?
+
+  **Your response:** $H_0: \mu = 5.$ The average happiness rating among all countries is the same as 5. $H_1: \mu > 5.$ The average happiness rating among all countries is greater than 5.
+
+- Set your alpha level. Should you conduct a one-tailed test or a two-tailed test?
+
+  **Your response:** $\alpha=0.05.$ A one-tailed test is appropriate here because we are performing a directional test and interested in if the average happiness rating is greater than 5.
+
+- State the sampling distribution along with the df.
+
+  **Your response:** The sampling distribution is a t-distribution with df = 136 - 1 = 135. 
+  
+```{r}
+hw_world <- read_csv("homework-world-2.csv")
+
+nrow(hw_world) # N
+nrow(hw_world) - 1 # df
+```
+
+- Create a figure of this sampling distribution that includes an indication of the critical value(s).
+
+```{r}
+t_crit <- qt(0.95, df = nrow(hw_world)-1)
+
+x <- seq(-5, 5, length.out = 1000)
+y <- dt(x, df = 135)
+ggplot(data.frame(x = x, y = y), aes(x = x, y = y)) +
+  geom_line() +
+  geom_vline(xintercept = t_crit, color = "green") +
+  labs(title = "t-Distribution with df = 135",
+       x = "t-value",
+       y = "Density")
+```
+
+- Conduct your statistical test and interpret the result in terms of your null and alternative hypothesis.
+
+  **Your response:** We reject the null hypothesis and conclude that the average happiness rating among all countries is significantly greater than 5.
+
+```{r}
+oneSampleTTest(x = hw_world$Happiness, mu = 5, one.sided = "greater")
+```
+
+- The test you have conducted might be criticized for being a bit lenient. After all, some countries in the survey are quite well-off and would have good reasons for reporting higher than average levels of happiness. If the AAE is robust, it should show up even for countries that have less compelling reasons to be happy. Repeat the test but now separately for countries in the four development categories. Report all test statistics and *p*-values.
+
+  **Your response:** For first world countries, t = 11.31, p < .001, so we conclude that AAE still holds for these countries where the average happiness rating is significantly greater than 5. For second world countries, t = 3.355, p = .001, so we conclude that AAE holds for these countries where the average happiness rating is significantly greater than 5. For third world countries, t = -7.365 , p = 1, so we fail to reject the null hypothesis and there is no evidence of AAE. For other countries, t = 4.604 , p < .001, so we reject the null hypothesis and conclude that AAE holds for these countries where the average happiness rating is significantly greater than 5.
+
+```{r}
+oneSampleTTest(x = (hw_world %>% filter(World == "First"))$Happiness, mu = 5, one.sided = "greater")
+oneSampleTTest(x = (hw_world %>% filter(World == "Second"))$Happiness, mu = 5, one.sided = "greater")
+oneSampleTTest(x = (hw_world %>% filter(World == "Third"))$Happiness, mu = 5, one.sided = "greater")
+oneSampleTTest(x = (hw_world %>% filter(World == "Other"))$Happiness, mu = 5, one.sided = "greater")
+```
+
+# Question 8
+
+The Graduate Coffee Drinkers Association (GCDA) reports that the average graduate student drinks 5 cups of coffee a day and the standard deviation in the population is 1. You suspect that graduate students at the University of Oregon are unusual, in part because of the number of independent coffee roasters in the state and in part because they have to complete quite arduous statistics assignments. You poll 10 of your fellow graduate students and find the average number of cups of coffee consumed is 5.7.
+
+In this problem, you'll use the concept of power to calculate how many participants are needed in a research study. Assume the true mean of the grad student population is 5.7 (the null hypothesis remains the same), your Type I error rate is .05, and your minimum level of acceptable power is .80. Calculate the needed sample size using three different methods:
+
+1.  Using the function `pwr.norm.test` in the `pwr` package.
+  
+  **Your response:** n = 16.01808, so we need 17 participants as the sample size.
+
+```{r}
+pwr.norm.test(n = NULL,
+              d = (5.7 - 5) / 1,
+              sig.level = .05,
+              power = 0.80,
+              alternative = 'two.sided')
+```
+
+2.  By calculating power at many different sample sizes. Create a figure showing the change in power across sample sizes, and include a straight line at the minimum level of power desired. (One example: the *x*-axis contains different sample sizes, the *y*-axis contains different levels of power, and there is a horizontal line at $y = .80$ .)
+
+  **Your response:** As shown in the plot, the corresponding sample size is 17 when power = 0.80.
+
+```{r}
+sample_sizes <- seq(5, 60, 1)
+powers <- sapply(sample_sizes, function(n) {
+    pwr.norm.test(d = (5.7 - 5) / 1, 
+                  n = n, 
+                  sig.level = 0.05, 
+                  power = NULL,
+                  alternative = "two.sided")$power
+})
+power_df <- data.frame(
+  sample_size = sample_sizes,
+  power = powers
+)
+ggplot(power_df, aes(x = sample_size, y = power)) +
+  geom_line() +  
+  geom_hline(yintercept = 0.80, color = "red", linetype = "dashed") + 
+  scale_x_continuous(breaks = seq(0, 60, by = 5)) +
+  labs(x = "Sample Size",
+       y = "Power",
+       title = "Power Analysis for Different Sample Sizes")
+```
+
+3.  Calculate the precise number of participants needed using the z-score formulas provided in class for NHST.
+
+  **Your response:** n = 16.01808, so we need 17 participants as the sample size.
+
+```{r}
+(1 * (qnorm(0.80) + qnorm(0.975)) / (5.7 - 5))^2
+```
+
+# Question 9
+
+The Census at School database includes the following question:
+
+*Which would you prefer to be? Select one: Rich, Happy, Famous, Healthy*
+
+Use the `homework-school` dataset as your sample. The relevant variable in this dataset is called `Preferred_Status`. Use this data set to answer the following questions. 
+
+- How many students preferred each of these categories? 
+
+  **Your response:** 23 students preferred to be famous; 240 students preferred to be happy; 58 students preferred to be healthy; and 96 students preferred to be rich.
+
+```{r}
+school_dat <- read_csv("homework-school.csv")
+table(school_dat$Preferred_Status)
+```
+
+- Nationally, 6% of students would prefer to be famous, 30% would prefer to be happy, 35% would prefer to be healthy, and 29% would prefer to be rich. You decide to use a statistical test to compare the Oregon student sample to the USA proportions. What kind of test will you use? Justify your choice.
+
+  **Your response:** I will use the $\chi^2$ goodness-of-fit test because there is one sample and the outcome is categorical.
+
+- What are your null and alternative hypotheses?
+
+  **Your response:**$H_0:$ Oregon student preferred statuses are similar to the preferences of typical students in the US. $H_1:$ Oregon student preferred statuses are different from the preferences of typical students in the US.
+
+- What is/are the parameter(s) that define your sampling distribution? What is the critical value on this distribution (hint: `qchisq()`)? 
+
+  **Your response:** df = 4-1 = 3. The critical value is 7.814728.
+
+```{r}
+qchisq(p = 0.95, df = 4-1)
+```
+
+- Calculate your test statistic "by hand" (meaning, don't use a function that ends in `.test`). 
+
+  **Your response:** The $\chi^2$ test statistic is 163.8331.
+
+```{r}
+n_orpref <- nrow(school_dat %>% filter(!is.na(Preferred_Status)))
+or_obs <- c(Famous = 23, Happy = 240, Healthy = 58, Rich = 96)
+or_exp <- c(Famous = n_orpref * 0.06, Happy = n_orpref * 0.3, Healthy = n_orpref * 0.35, Rich = n_orpref * 0.29)
+chi_or <- sum((or_obs - or_exp)^2 / or_exp)
+print(chi_or)
+```
+
+- How does your test statistic compare to your critical value? What do you conclude?
+
+  **Your response:** The test statistic is larger than the critical value, so we reject the null hypothesis and conclude that Oregon student preferred statuses are significantly different from the preferences of typical students in the US.
+
+
+- Test your calculation by using the appropriate test statistic function in R. Check to make sure you calculated the correct expected values and test statistic (hint: `goodnessOfFitTest()` in `lsr` package).
+
+  **Your response:**
+
+```{r}
+p.usa <- c(Famous = 0.06, Happy = 0.3, Healthy = 0.35, Rich = 0.29)
+
+goodnessOfFitTest(x = as.factor((school_dat %>% filter(!is.na(Preferred_Status)))$Preferred_Status), p = p.usa)
+```
+
+
+

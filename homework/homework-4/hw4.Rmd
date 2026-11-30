@@ -1,0 +1,368 @@
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+# load all packages you need here
+library(tidyverse)
+```
+
+## R Markdown
+
+This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
+
+When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
+
+---
+title: 'PSY 611 Homework #4'
+author: "YOUR NAME HERE"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+---
+
+# Instructions
+
+Please complete this assignment using the RMarkdown file provided.
+
+Before beginning:
+
+1.  Include your name in the preamble above.
+2.  Rename the file to include your last name (e.g., `lastname-homework-4.Rmd`).
+3.  Complete the questions by adding both R code to the code chunks and written responses where requested. SHOW ALL YOUR WORK leading up to your answer. Annotate your code.
+4.  Submit both your completed `.Rmd` file and the knitted output.
+
+You may discuss homework assignments with your classmates; however, the work you submit, including both your R code and written responses, should be your own.
+
+**A helpful note:** I recommend using the tidyverse function `read_csv()`to load datasets, not the base-R function `read.csv()`. I have found that this results in fewer weird table-problems.
+
+**Data:** Some of the questions in this assignment use the dataset referred to as `homework-school`. This is a sample of Oregon students collected through the [Census at School](https://ww2.amstat.org/censusatschool/index.cfm) project. Non-numeric responses to numeric questions (e.g., "a lot" as a response to "How many hours per week do you text your friends?") have been removed, but no other cleaning has been done. Be warned: missing values and implausible (and impossible) responses abound.
+
+Other questions refer to the dataset `homework-nls` that contains the following variables from the National Longitudinal Survey of Youth 1997, collected in 2000 and 2010:
+
+-   `sex`
+-   `calm_2000`
+-   `blue_2000`
+-   `happy_2000`
+-   `depressed_2000`
+-   `calm_2010`
+-   `blue_2010`
+-   `happy_2010`
+-   `depressed_2010`
+
+Finally, we return once again to the [World Happiness Survey](http://www.gallup.com/178667/gallup-world-poll-work.aspx), an attempt to track important issues in over 160 countries, representing about 99% of the world's population. A small part of that survey is in the dataset `homework-world-2`. Included are the country name, country development status (First World, Second World, Third World, or Other), the life ladder score, and a binary happiness variable called Above_Average.
+
+
+# Question 1
+
+A [recent study](https://link.springer.com/article/10.1007/s11606-018-4610-8) collected data from 5,038 participants and found that the average body temperature was 97.7 degrees F $(SD = 0.72)$.
+
+- Is this significantly different from our [previous benchmark for normal body temperature] (https://www.wired.com/story/98-degrees-is-a-normal-body-temperature-right-not-quite/), 98.6?
+
+  **Your response:**
+
+```{r}
+
+```
+
+- Calculate the effect size.
+
+  **Your response:**
+
+```{r}
+
+```
+
+# Question 2
+
+At a conference, you attend a talk about the effectiveness of a DBT therapy intervention on anxiety. The presenter puts up the figure below. The presenter claims that these groups are significantly different from one another, because the experimental group shows significantly lower anxiety than the clinical threshold, but the control group does not. Do you agree with thee presenter? Explain your answer.
+
+```{r}
+data.frame(group = c("control", "DBT"),
+           xbar = c(8, 5),
+           s = c(2.3, 2.4), 
+           N = c(10, 10)) %>%
+  mutate(se = s/sqrt(N),
+         cv = qt(p = .975, df = N-1),
+         moe = se*cv) %>%
+  ggplot(aes(x = group, y = xbar, color = group)) +
+  geom_point(stat = "identity") +
+  geom_hline(aes(yintercept = 9), color = "black", linetype = 2)+
+  geom_errorbar(aes(ymin = xbar-moe, ymax = xbar+moe), width = .8)+
+  guides(color = 'none')+
+  labs(x = "", y = "Anxiety levels", 
+       title = "Anxiety levels by group",
+       caption = "Bars represent 95% confidence intervals. 
+       The dashed horizontal line represents the clinical threshold for anxiety disorders.")+
+  theme_bw()
+```
+
+**Your response:**
+
+# Question 3
+
+Daylight in Eugene winter is a precious commodity. You believe that undergraduates who live on the top floor of their dorm or apartment building are getting more sun (and more of that sweet, sweet Vitamin D) than students living on the bottom floors. You measure the amount of vitamin D in undergraduates blood streams and record the averages by where students live.
+
+$\hat{\mu}_{\text{TopFloor}}$ = 31 ng/mL
+
+$\hat{\mu}_{\text{BottomFloor}}$ = 26 ng/mL
+
+$\hat{\sigma}_{\text{TopFloor}}$ = 7.4 ng/mL
+
+$\hat{\sigma}_{\text{BottomFloor}}$ = 8.3 ng/mL
+
+$n_{\text{TopFloor}}$ = 20
+
+$n_{\text{BottomFloor}}$ = 23
+
+- Calculate the *t*-statistic for the difference between the two means by formula. Assume the variances of the two groups are equal.
+
+  **Your response:**
+
+```{r}
+
+```
+
+- Calculate the p-value. Is the difference between the two means significant? Use $\alpha = .05$ and a two-tailed test. (Don't forget to calculate the degrees of freedom.)
+
+  **Your response:**
+
+```{r}
+
+```
+
+# Question 4
+
+Your collaborator thinks there's a better way to test this question. He conducts a longitudinal study on bottom-floor residents, measuring blood Vitamin D levels one year, and then measures them again if they move to a the top floor the next year. Overall, he manages to measure Vitamin D twice in a group of 16 bottom-then-top floor residents.
+
+$\hat{\mu}_{\text{TopFloor}}$ = 31 ng/mL
+
+$\hat{\mu}_{\text{BottomFloor}}$ = 26 ng/mL
+
+$\hat{\sigma}_{\text{TopFloor}}$ = 7.4 ng/mL
+
+$\hat{\sigma}_{\text{BottomFloor}}$ = 8.3 ng/mL
+
+$n_{\text{TopFloor}}$ = 16
+
+$r_{\text{TopFloor,BottomFloor}}$ = 0.78
+
+- Calculate the *t*-statistic for the difference between the two means.
+
+  **Your response:**
+
+```{r}
+
+```
+
+- Calculate the p-value. Is the difference between the two means significant? Use $\alpha = .05$ and a two-tailed test. (Don't forget to calculate the degrees of freedom.)
+
+  **Your response:**
+
+```{r}
+
+```
+
+- Do you agree that this way is better? What are the advantages and disadvantages of your collaborator's method?
+
+  **Your response:**
+
+# Question 5
+
+Use the dataset `homework-nls` for the following question.
+
+- Create the following four new variables:
+
+  - `content_2000`: average of `calm_2000` and `happy_2000`
+  - `sad_2000`: average of `blue_2000` and `depressed_2000`
+  - `content_2010`: average of `calm_2010` and `happy_2010`
+  - `sad_2010`: average of `blue_2010` and `depressed_2010`
+
+```{r}
+
+```
+
+- Variables should not be combined into composites or averages unless they are measuring the same thing. Report the correlations between the measures being averaged above and comment on whether you think there is sufficient evidence to support these averaging operations.
+
+  **Your response:**
+
+```{r}
+
+```
+
+- Conduct the appropriate t-tests to determine if contentedness and sadness changed over time. Report the t-value, p-value, confidence interval, and an effect size for each test.
+
+  **Your response:**
+
+```{r}
+
+```
+
+- Create a graphic or two to visualize these effects.
+
+```{r}
+
+```
+
+# Question 6
+
+Use the dataset `homework-nls` for the following question.
+
+- Create the following two new variables:
+
+  - `diff_content` = `content_2010`-`content_2000`
+  - `diff_sad` = `sad_2010`-`sad_2000`
+
+```{r}
+
+```
+
+- Conduct independent samples t-tests for each measure; use sex as the grouping variable. Report the t-value, p-value, confidence interval, and effect size for each test.
+
+  **Your response:**
+
+```{r}
+
+```
+
+- Conceptually, what kind of effect is being examined with the t-tests in this question?
+
+  **Your response:**
+
+- Create a single figure to visualize these effects. Be sure to include confidence intervals.
+
+```{r}
+
+```
+
+# Question 7
+
+The "above average effect" (AAE) describes a curious phenomenon in which most people claim to be above average on most positive attributes—a statistical impossibility. This can manifest itself in a lot of ways, including most people claiming to be smarter than average, better than average leaders, and better than average drivers. All of these, of course, fail the test of daily experience, which tells you that most people drive like idiots, couldn’t lead a hungry man to a steak dinner, and would be no better than even-money to win as a contestant on Jeopardy if competing against a fence post. You’ll test if the AAE manifests itself in the world happiness data that we have examined previously in the course.
+
+In the dataset `homework-world-2`, the instructions for the `Happiness` measure were: "Please imagine a ladder, with steps numbered from 0 at the bottom to 10 at the top. The top of the ladder represents the best possible life for you and the bottom of the ladder represents the worst possible life for you. On which step of the ladder would you say you personally feel you stand at this time?"
+
+The variable, `Above_Average`, is scored 1 if the life ladder score was above 5, the mid-point of the life ladder; otherwise it is scored 0.
+
+Test the AAE using the `Happiness` variable. Use the value of 5 as the expected happiness value.
+
+- What is the null hypothesis? What is the alternative hypothesis?
+
+  **Your response:**
+
+- Set your alpha level. Should you conduct a one-tailed test or a two-tailed test?
+
+  **Your response:**
+
+- State the sampling distribution along with the df.
+
+  **Your response:**
+  
+```{r}
+
+```
+
+- Create a figure of this sampling distribution that includes an indication of the critical value(s).
+
+```{r}
+
+```
+
+- Conduct your statistical test and interpret the result in terms of your null and alternative hypothesis.
+
+  **Your response:**
+
+```{r}
+
+```
+
+- The test you have conducted might be criticized for being a bit lenient. After all, some countries in the survey are quite well-off and would have good reasons for reporting higher than average levels of happiness. If the AAE is robust, it should show up even for countries that have less compelling reasons to be happy. Repeat the test but now separately for countries in the four development categories. Report all test statistics and *p*-values.
+
+  **Your response:**
+
+```{r}
+
+```
+
+# Question 8
+
+The Graduate Coffee Drinkers Association (GCDA) reports that the average graduate student drinks 5 cups of coffee a day and the standard deviation in the population is 1. You suspect that graduate students at the University of Oregon are unusual, in part because of the number of independent coffee roasters in the state and in part because they have to complete quite arduous statistics assignments. You poll 10 of your fellow graduate students and find the average number of cups of coffee consumed is 5.7.
+
+In this problem, you'll use the concept of power to calculate how many participants are needed in a research study. Assume the true mean of the grad student population is 5.7 (the null hypothesis remains the same), your Type I error rate is .05, and your minimum level of acceptable power is .80. Calculate the needed sample size using three different methods:
+
+1.  Using the function `pwr.norm.test` in the `pwr` package.
+  
+  **Your response:**
+
+```{r}
+
+```
+
+2.  By calculating power at many different sample sizes. Create a figure showing the change in power across sample sizes, and include a straight line at the minimum level of power desired. (One example: the *x*-axis contains different sample sizes, the *y*-axis contains different levels of power, and there is a horizontal line at $y = .80$ .)
+
+  **Your response:**
+
+```{r}
+
+```
+
+3.  Calculate the precise number of participants needed using the z-score formulas provided in class for NHST.
+
+  **Your response:**
+
+```{r}
+
+```
+
+# Question 9
+
+The Census at School database includes the following question:
+
+*Which would you prefer to be? Select one: Rich, Happy, Famous, Healthy*
+
+Use the `homework-school` dataset as your sample. The relevant variable in this dataset is called `Preferred_Status`. Use this data set to answer the following questions. 
+
+- How many students preferred each of these categories? 
+
+  **Your response:**
+
+```{r}
+
+```
+
+- Nationally, 6% of students would prefer to be famous, 30% would prefer to be happy, 35% would prefer to be healthy, and 29% would prefer to be rich. You decide to use a statistical test to compare the Oregon student sample to the USA proportions. What kind of test will you use? Justify your choice.
+
+  **Your response:**
+
+- What are your null and alternative hypotheses?
+
+  **Your response:**
+
+- What is/are the parameter(s) that define your sampling distribution? What is the critical value on this distribution (hint: `qchisq()`)? 
+
+  **Your response:**
+
+```{r}
+
+```
+
+- Calculate your test statistic "by hand" (meaning, don't use a function that ends in `.test`). 
+
+  **Your response:**
+
+```{r}
+
+```
+
+- How does your test statistic compare to your critical value? What do you conclude?
+
+  **Your response:**
+
+- Test your calculation by using the appropriate test statistic function in R. Check to make sure you calculated the correct expected values and test statistic (hint: `goodnessOfFitTest()` in `lsr` package).
+
+  **Your response:**
+
+```{r}
+
+```
+
+
+

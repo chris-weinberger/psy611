@@ -268,10 +268,10 @@ data.frame(M = c(lower_bound:(upper_bound+5))) %>%
 ::: {.column width="20%"}
 $$Z_1 = \frac{CV_0 - \mu_1}{\frac{\sigma}{\sqrt{N}}}$$
 
--   [increase $\mu_1$]{style="font-size:30px;"}
--   [decrease $CV_0$]{style="font-size:30px;"}
--   [increase $N$]{style="font-size:30px;"}
--   [reduce $\sigma$]{style="font-size:30px;"}
+- [increase $\mu_1$]{style="font-size:30px;"}
+- [decrease $CV_0$]{style="font-size:30px;"}
+- [increase $N$]{style="font-size:30px;"}
+- [reduce $\sigma$]{style="font-size:30px;"}
 :::
 :::::
 
@@ -281,17 +281,17 @@ Here is a [nice blog post](https://richarddmorey.medium.com/power-and-precision-
 
 [Often the most challenging part of a power analysis is to settle on an effect size.]{style="font-size:30px;"}
 
--   [Past research can often provide some guidance, especially if a meta-analysis is available.]{style="font-size:30px;"}
+- [Past research can often provide some guidance, especially if a meta-analysis is available.]{style="font-size:30px;"}
 
-    -   [Note that these are often over-estimates]{style="font-size:30px;"}.
+  - [Note that these are often over-estimates]{style="font-size:30px;"}.
 
--   [Sometimes a field might have standards regarding what counts as a meaningful effect (e.g., minimal clinically important difference).]{style="font-size:30px;"}
+- [Sometimes a field might have standards regarding what counts as a meaningful effect (e.g., minimal clinically important difference).]{style="font-size:30px;"}
 
--   [Lacking this information, we can settle for more abstract benchmarks or rules of thumb about what are “small,” “medium”, and “large” effects.]{style="font-size:30px;"}
+- [Lacking this information, we can settle for more abstract benchmarks or rules of thumb about what are “small,” “medium”, and “large” effects.]{style="font-size:30px;"}
 
-    -   [But as we discussed, these benchmarks need to be contextualized in real-world outcomes.]{style="font-size:30px;"}
+  - [But as we discussed, these benchmarks need to be contextualized in real-world outcomes.]{style="font-size:30px;"}
 
-    -   [Complicating these choices, effect sizes come in a variety of metrics.]{style="font-size:30px;"}
+  - [Complicating these choices, effect sizes come in a variety of metrics.]{style="font-size:30px;"}
 
 ------------------------------------------------------------------------
 
@@ -323,7 +323,7 @@ What is the sum of these cells?
 
 Figuring out how common Type I and Type II errors are in a literature requires an additional piece of information:
 
--   How often $H_0$ is true.
+- How often $H_0$ is true.
 
 [Ioannidis (2005)](../readings/Ioannidis_2005.pdf) demonstrates that given R (the ratio of $H_0$ false over $H-0$ true), we can calculate the **positive predictive value** of a finding, which is the likelihood that $H_1$ is true given we found a significant result:
 
@@ -407,8 +407,8 @@ data.frame(prob = seq(0,1, by = .01)) %>%
 
 Many will describe the current "replication crisis" or "reproducibility crisis" or "open science movement" as tracing its beginnings to 2011, mostly due to:
 
--   [Bem. (2011). Feeling the future.](../readings/Bem_2011.pdf)
--   [Simmons, Nelson, & Simonsohn. (2011). False-positive psychology.](../readings/Simmons_etal_2011.pdf)
+- [Bem. (2011). Feeling the future.](../readings/Bem_2011.pdf)
+- [Simmons, Nelson, & Simonsohn. (2011). False-positive psychology.](../readings/Simmons_etal_2011.pdf)
 
 ------------------------------------------------------------------------
 
@@ -422,35 +422,35 @@ But the reality is that NHST has always had its critics. And it's not for lack o
 
 ### What kind of mess have we gotten ourselves into?
 
--   $p < .05$ as a condition for publication
+- $p < .05$ as a condition for publication
 
--   Publication as a condition for tenure
+- Publication as a condition for tenure
 
--   Novelty as a condition for publication in top-tier journals
+- Novelty as a condition for publication in top-tier journals
 
--   Institutionalization of NHST
+- Institutionalization of NHST
 
--   High public interest in psychological research
+- High public interest in psychological research
 
--   Unavoidable role of human motives: fame, recognition, ego
+- Unavoidable role of human motives: fame, recognition, ego
 
 ------------------------------------------------------------------------
 
 ### What kind of science have we produced?
 
--   $p < .05$ as a primary goal
+- $p < .05$ as a primary goal
 
--   Publication bias: “Successes” are published, “failures” end up in file drawers
+- Publication bias: “Successes” are published, “failures” end up in file drawers
 
--   Overestimation of effect size in published work
+- Overestimation of effect size in published work
 
--   Underestimation of complexity (why did the failures occur?)
+- Underestimation of complexity (why did the failures occur?)
 
--   Underestimation of power
+- Underestimation of power
 
--   Inability to replicate
+- Inability to replicate
 
--   Settling for vague alternative hypotheses: “We expect a difference”
+- Settling for vague alternative hypotheses: “We expect a difference”
 
 ::: notes
 Ask students to define replication
@@ -460,17 +460,17 @@ Ask students to define replication
 
 ### What kind of science have we produced?
 
--   Dichotomous thinking (based on $p$ ): research either “succeeds” or “fails” to find the expected difference
+- Dichotomous thinking (based on $p$ ): research either “succeeds” or “fails” to find the expected difference
 
--   No motivation to pursue failures to reject the null
+- No motivation to pursue failures to reject the null
 
--   Harvesting (mostly) the low-hanging fruit in science to publish quickly and often.
+- Harvesting (mostly) the low-hanging fruit in science to publish quickly and often.
 
--   Weak theory
+- Weak theory
 
-    -   Low precision (“differences” are enough)
-    -   No non-nil null hypotheses
-    -   Weak, slow progress as a science
+  - Low precision (“differences” are enough)
+  - No non-nil null hypotheses
+  - Weak, slow progress as a science
 
 ------------------------------------------------------------------------
 
@@ -481,9 +481,9 @@ Let's start with some intuition.
 Imagine you conduct two studies. Assuming your **alpha is .05** and the **null is true**, what is the probability that the first study or the second study or both studies yield significant results?
 
 ::: nonincremental
--   Less than 5%?
--   Exactly 5%?
--   More than 5%?
+- Less than 5%?
+- Exactly 5%?
+- More than 5%?
 :::
 
 ::: notes
@@ -501,13 +501,13 @@ $P(A \cup B) = .05 + .05 - (.05*.05) = .10 - .0025$
 Imagine rolling a die.
 
 ::: nonincremental
--   What’s the probability you roll a 2?
+- What’s the probability you roll a 2?
 
-    -   $P(6) = 1/20 = 16.7\%$
+  - $P(6) = 1/20 = 16.7\%$
 
--   If you roll the die twice, what’s the probability that you get a 2 at least once? $30.6\%$
+- If you roll the die twice, what’s the probability that you get a 2 at least once? $30.6\%$
 
--   If you roll the die 5 times, what’s the probability that you get a 2 at least once? $59.8\%$
+- If you roll the die 5 times, what’s the probability that you get a 2 at least once? $59.8\%$
 :::
 
 Roll the die enough times, and you'll get a 2 eventually. Significance testing when the null is true is like rolling a 20-sided die.
@@ -524,11 +524,11 @@ Instead, each study, even those with a single statistical test, might represent 
 :::
 
 ::: {.column width="50%"}
--   **Researcher degrees of freedom:** Decisions that a researcher makes that change the statistical test.
-    -   Examples:
-        -   Additional dependent variables
-        -   Tests with and without covariates
-        -   Data peeking
+- **Researcher degrees of freedom:** Decisions that a researcher makes that change the statistical test.
+  - Examples:
+    - Additional dependent variables
+    - Tests with and without covariates
+    - Data peeking
 :::
 :::::
 
@@ -551,9 +551,9 @@ from Simmons et al: The table reports the percentage of 15,000 simulated samples
 Prior to 2011, this was common practice. In fact, it was often taught as best practices.
 
 ::: nonincremental
--   "Explore your data."
--   "Understand your data."
--   "Test sensitivity..."
+- "Explore your data."
+- "Understand your data."
+- "Test sensitivity..."
 :::
 
 We should recognize now that this inflates Type I error.
@@ -705,7 +705,7 @@ These distributions describe what we expect p-values to look like in the long ru
 
 [But note: what's an important assumption in these simulations?]{style="font-size:30px;"}
 
--   What if experimental studies were **not** independent of one another?
+- What if experimental studies were **not** independent of one another?
 
 ------------------------------------------------------------------------
 
@@ -858,7 +858,7 @@ And if that had happened, we probably wouldn't have two lectures in this class d
 
 The inability to replicate published research has been viewed as especially troubling.
 
--   This has been a long-standing concern, but the poster child is undoubtedly ["Estimating the reproducibility of psychological science"](../readings/OSC_2015.pdf) by the Open Science Collaboration (Science, 2015, 349, 943).
+- This has been a long-standing concern, but the poster child is undoubtedly ["Estimating the reproducibility of psychological science"](../readings/OSC_2015.pdf) by the Open Science Collaboration (Science, 2015, 349, 943).
 
 ------------------------------------------------------------------------
 
@@ -874,10 +874,10 @@ Only 36% of the studies were replicated, despite high power and claimed fidelity
 
 ### Why is it so hard to replicate?
 
--   Poor understanding of context necessary to produce most effects
-    -   We do not recognize the boundary conditions of effects especially when the limiting conditions are kept constant
--   Incomplete communication of the necessary conditions
-    -   Akin to reading just the first few ingredients for a recipe and then trying to duplicate the dish.
+- Poor understanding of context necessary to produce most effects
+  - We do not recognize the boundary conditions of effects especially when the limiting conditions are kept constant
+- Incomplete communication of the necessary conditions
+  - Akin to reading just the first few ingredients for a recipe and then trying to duplicate the dish.
 
 ------------------------------------------------------------------------
 
@@ -887,9 +887,9 @@ Sparse communication fosters belief by others that effects are simpler and easie
 
 The reality is that key elements have been left out:
 
--   specific methodological or analytic details
+- specific methodological or analytic details
 
--   and the tests run before and after the ones that were published.
+- and the tests run before and after the ones that were published.
 
 ------------------------------------------------------------------------
 
@@ -940,22 +940,22 @@ This is a point that bears repeating, early and often:
 
 **Science cannot use a single metric to evaluate the existence or importance of effects and theories.**
 
--   Detectives don't make a case on a single clue.
--   Doctors don't diagnosis illness using a single symptom.
--   You shouldn't rely on a single number either.
--   Plus, we need to stop relying on single studies.
+- Detectives don't make a case on a single clue.
+- Doctors don't diagnosis illness using a single symptom.
+- You shouldn't rely on a single number either.
+- Plus, we need to stop relying on single studies.
 
 ------------------------------------------------------------------------
 
 ## What kind of challenges will need to be addressed?
 
--   Institutionalization of CI and ES but not $p$
+- Institutionalization of CI and ES but not $p$
 
--   Journals must change their values
+- Journals must change their values
 
--   How do we shift media values? Replication is not “sexy.”
+- How do we shift media values? Replication is not “sexy.”
 
--   How do we shift academic values? What will be the impact on tenure? How do we re-calibrate “productivity?” Citation indices?
+- How do we shift academic values? What will be the impact on tenure? How do we re-calibrate “productivity?” Citation indices?
 
 ------------------------------------------------------------------------
 
